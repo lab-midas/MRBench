@@ -77,7 +77,7 @@ export const PROTOCOL = Object.freeze([
   },
 ]);
 
-function equation({ math, parts, label }) {
+export function equation({ math, parts, label }) {
   const wrapper = el("div", null, { class: "equation", role: "math", "aria-label": label });
   for (const markup of parts || [math]) {
     // The markup is a static, authored MathML constant, never registry/user input.

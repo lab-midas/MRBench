@@ -2,7 +2,13 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
-import { experimentURL, parseRoute, resolveExperimentView, hasResults } from "./registry.mjs";
+import {
+  experimentURL,
+  parseRoute,
+  resolveExperimentView,
+  hasResults,
+  routeAnchorId,
+} from "./registry.mjs";
 import { PROTOCOL } from "./protocol.mjs";
 const registry = JSON.parse(readFileSync(new URL("./data/experiments.json", import.meta.url)));
 
@@ -49,6 +55,15 @@ test("switching views preserves the selected acquisition and metric in the URL",
   assert.equal(results.view, "results");
   for (const key of ["sampling", "R", "metric"])
     assert.equal(results.params.get(key), filters.get(key));
+});
+test("the VISTA citation links to its reference on the ACS details route", () => {
+  const acs = registry.experiments.find((entry) => entry.id === "acs");
+  assert.equal(acs.references.length, 1);
+  assert.equal(acs.references[0].term, "VISTA");
+  assert.equal(acs.references[0].doi, "10.1002/mrm.25507");
+  const route = parseRoute(experimentURL(acs.id, "details", { reference: 1 }));
+  assert.equal(routeAnchorId(route), "experiment-reference-1");
+  assert.equal(routeAnchorId({ ...route, view: "results" }), null);
 });
 test("public entry branding changes without changing the Pages path or protocol identifiers", () => {
   const html = readFileSync(new URL("./index.html", import.meta.url), "utf8");

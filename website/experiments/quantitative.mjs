@@ -3,6 +3,7 @@ import { describe } from "../stats.mjs";
 import { modelColor, modelLabel, modelNames } from "../models.mjs";
 import { createCharts } from "../charts.mjs";
 import { acceleration } from "./acceleration.mjs";
+import { noise, targetSNRs } from "./noise.mjs";
 import { sampling } from "./sampling.mjs";
 import {
   METRICS,
@@ -14,7 +15,7 @@ import {
 } from "./conditions.mjs";
 
 // Each entry owns its comparison module; future experiments can register other renderers.
-export const QUANTITATIVE_MODULES = Object.freeze({ acceleration, sampling });
+export const QUANTITATIVE_MODULES = Object.freeze({ acceleration, sampling, noise });
 
 function filter(id, label, choices, selected) {
   const wrapper = el("label", label, { for: id });
@@ -37,6 +38,7 @@ function chartCard(title, container, caption) {
 export function mountQuantitative(root, { module, source, rows, params, onSelection }) {
   const definition = QUANTITATIVE_MODULES[module.type];
   if (!definition) throw new Error(`Unsupported quantitative module: ${module.type}`);
+  const usesTargetSNR = module.type === "noise";
   const selection = initialSelection(rows, params, definition.defaultAcceleration);
   const state = { rows, metric: selection.metric, subject: null };
   const section = el("section", null, {
@@ -50,9 +52,9 @@ export function mountQuantitative(root, { module, source, rows, params, onSelect
   downloads.append(el("a", "Download data (CSV)", { href: source.csv_path, download: "" }));
   heading.append(downloads);
   section.append(heading);
-  const controls = el("div", null, { class: "controls" });
+  const controls = el("div", null, { class: usesTargetSNR ? "controls controls-noise" : "controls" });
   const { id, label } = source.dataset;
-  controls.append(filter("results-dataset", "Dataset", [[id, label]], id));
+  if (!usesTargetSNR) controls.append(filter("results-dataset", "Dataset", [[id, label]], id));
   const samplingFilter = filter(
     "sampling",
     "Sampling pattern",
@@ -71,7 +73,14 @@ export function mountQuantitative(root, { module, source, rows, params, onSelect
     METRICS.map((m) => [m, m === "PSNR" ? "PSNR (dB)" : m]),
     selection.metric,
   );
-  controls.append(samplingFilter, rFilter, metricFilter);
+  controls.append(samplingFilter, rFilter);
+  const snrFilter = usesTargetSNR ? filter("target-snr", "Target SNR", [], "") : null;
+  if (snrFilter) {
+    samplingFilter.hidden = patterns(rows).length === 1;
+    rFilter.hidden = accelerations(rows).length === 1;
+    controls.append(snrFilter);
+  }
+  controls.append(metricFilter);
   const context = el("div", null, { class: "condition-context" });
   const actual = el("p", null, { id: "condition-detail" });
   const direction = el("span", null, { id: "direction" });
@@ -106,10 +115,26 @@ export function mountQuantitative(root, { module, source, rows, params, onSelect
   const samplingSelect = samplingFilter.querySelector("select");
   const rSelect = rFilter.querySelector("select");
   const metricSelect = metricFilter.querySelector("select");
+  const snrSelect = snrFilter?.querySelector("select");
   const charts = createCharts(state, render);
+  if (snrSelect) updateTargetSNRs(params.get("snr"));
+
+  function acquisitionRows() {
+    return selectCondition(rows, samplingSelect.value, rSelect.value);
+  }
+
+  function updateTargetSNRs(preferred) {
+    if (!snrSelect) return;
+    const levels = targetSNRs(acquisitionRows());
+    snrSelect.replaceChildren(...levels.map((snr) => el("option", `${snr} dB`, { value: snr })));
+    if (preferred != null && levels.includes(Number(preferred)))
+      snrSelect.value = String(Number(preferred));
+  }
 
   function render() {
-    const current = selectCondition(rows, samplingSelect.value, rSelect.value);
+    const acquisition = acquisitionRows();
+    const snr = snrSelect ? Number(snrSelect.value) : null;
+    const current = snrSelect ? acquisition.filter((row) => row.noise_snr_db === snr) : acquisition;
     if (!current.length) throw new Error("No results for the selected condition");
     const actualStats = describe([
       ...new Map(current.map((r) => [r.subject, r.actual_R])).values(),
@@ -118,25 +143,44 @@ export function mountQuantitative(root, { module, source, rows, params, onSelect
     const median = actualStats.median.toFixed(2);
     const min = actualStats.min.toFixed(2);
     const max = actualStats.max.toFixed(2);
-    actual.textContent = `Actual R: median ${median} (range ${min}~${max}), ACS=${first.ncalib}`;
-    direction.textContent = `${state.metric}${state.metric === "PSNR" ? " (dB)" : ""} · ${state.metric === "NRMSE" ? "Lower" : "Higher"} is better`;
+    const actualR = `Actual R: median ${median} (range ${min}~${max}), ACS=${first.ncalib}`;
+    actual.textContent = usesTargetSNR
+      ? [
+          label,
+          samplingFilter.hidden && resultPatternLabel(samplingSelect.value),
+          rFilter.hidden && `Nominal R = ${rSelect.value}`,
+          actualR,
+        ].filter(Boolean).join(", ")
+      : actualR;
+    direction.textContent = `${state.metric}${state.metric === "PSNR" ? " (dB)" : ""}, ${state.metric === "NRMSE" ? "Lower" : "Higher"} is better`;
     charts.distribution(current);
-    definition.draw(charts);
+    definition.draw(charts, { acquisitionRows: acquisition, snr, metric: state.metric });
     selected.textContent = state.subject
       ? `Highlighted subject: ${state.subject}`
       : "No subject selected.";
     clear.hidden = !state.subject;
-    onSelection({ sampling: samplingSelect.value, R: rSelect.value, metric: state.metric });
+    onSelection({
+      sampling: samplingSelect.value,
+      R: rSelect.value,
+      metric: state.metric,
+      ...(snrSelect ? { snr: snrSelect.value } : {}),
+    });
   }
   samplingSelect.addEventListener("change", () => {
     const oldR = Number(rSelect.value);
     const rs = accelerations(rows, samplingSelect.value);
     rSelect.replaceChildren(...rs.map((r) => el("option", `R = ${r}`, { value: r })));
     if (rs.includes(oldR)) rSelect.value = String(oldR);
+    updateTargetSNRs(snrSelect?.value);
     state.subject = null;
     render();
   });
   rSelect.addEventListener("change", () => {
+    updateTargetSNRs(snrSelect?.value);
+    state.subject = null;
+    render();
+  });
+  snrSelect?.addEventListener("change", () => {
     state.subject = null;
     render();
   });

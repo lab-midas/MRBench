@@ -9,6 +9,7 @@ import {
 } from "./registry.mjs";
 import { validateRows } from "./stats.mjs";
 import { mountQuantitative, QUANTITATIVE_MODULES } from "./experiments/quantitative.mjs";
+import { renderNoiseDetails } from "./experiments/noise.mjs";
 import { mountMedia, validateMedia } from "./media.mjs";
 import { renderProtocol } from "./protocol.mjs";
 import { mountFramework } from "./framework.mjs";
@@ -116,6 +117,31 @@ async function renderOverview() {
   await leaderboardReady;
 }
 function renderSetup(root, experiment) {
+  const references = experiment.references ?? [];
+  function citedText(tag, text) {
+    if (!references.length) return el(tag, text);
+    const node = el(tag);
+    for (const part of text.split(/\b/)) {
+      const index = references.findIndex((reference) => reference.term === part);
+      if (index === -1) {
+        node.append(part);
+        continue;
+      }
+      const reference = references[index];
+      const number = index + 1;
+      const marker = el("sup");
+      marker.append(
+        el("a", `[${number}]`, {
+          class: "experiment-citation",
+          href: experimentURL(experiment.id, "details", { reference: number }),
+          "aria-label": `Reference ${number}: ${reference.term}`,
+        }),
+      );
+      node.append(doiLink(part, reference.doi), marker);
+    }
+    return node;
+  }
+
   const setup = el("section", null, { class: "setup", "aria-labelledby": "setup-heading" });
   setup.append(el("h2", "Experiment setup", { id: "setup-heading" }));
   const isTable = experiment.setup_format === "table";
@@ -136,7 +162,7 @@ function renderSetup(root, experiment) {
     const group = el(isTable ? "tr" : "div");
     group.append(
       el(isTable ? "th" : "dt", item.label, isTable ? { scope: "row" } : {}),
-      el(isTable ? "td" : "dd", item.text),
+      citedText(isTable ? "td" : "dd", item.text),
     );
     body.append(group);
   }
@@ -144,17 +170,42 @@ function renderSetup(root, experiment) {
   if (experiment.notes?.length) {
     const notes = el("div", null, { class: "setup-notes" });
     const list = el("ul");
-    list.append(...experiment.notes.map((note) => el("li", note)));
+    list.append(...experiment.notes.map((note) => citedText("li", note)));
     notes.append(el("h3", "Notes"), list);
     setup.append(notes);
   }
   root.append(setup);
 }
+function doiLink(label, doi) {
+  return el("a", label, {
+    href: `https://doi.org/${doi}`,
+    target: "_blank",
+    rel: "noopener noreferrer",
+  });
+}
+function renderExperimentReferences(root, references) {
+  if (!references?.length) return;
+  const section = el("section", null, {
+    class: "setup experiment-references",
+    "aria-labelledby": "references-heading",
+  });
+  const list = el("ol", null, { class: "resource-references" });
+  references.forEach(({ authors, title, publication, doi }, index) => {
+    const item = el("li", `${authors}. `, {
+      id: `experiment-reference-${index + 1}`,
+      tabindex: "-1",
+    });
+    item.append(doiLink(title, doi), `. ${publication} DOI ${doi}.`);
+    list.append(item);
+  });
+  section.append(el("h2", "References", { id: "references-heading" }), list);
+  root.append(section);
+}
 async function metrics(sourceId) {
   if (!cache.has(sourceId)) {
     const source = registry.data_sources[sourceId];
     const pending = fetchJSON(source.metrics_path)
-      .then(validateRows)
+      .then((rows) => validateRows(rows, { conditionField: source.condition_field }))
       .then((rows) => {
         if (
           source.metric_protocol !== "cmrbench_recon_metrics_v2_subject_p995" ||
@@ -218,10 +269,12 @@ async function renderExperiment(route, token) {
       el("p", experiment.objective || experiment.description),
     );
     main.append(objective);
-    renderSetup(main, experiment);
+    if (experiment.id === "noise") renderNoiseDetails(main, experiment);
+    else renderSetup(main, experiment);
     mountMedia(main, experiment.illustrations, "Experiment illustration", "illustrations");
     if (route.view === "results")
       main.append(el("p", "Results coming soon.", { class: "unavailable", role: "status" }));
+    renderExperimentReferences(main, experiment.references);
     return;
   }
   const qualitative = document.createDocumentFragment();
@@ -331,7 +384,7 @@ try {
   await navigate({ focus: false });
   window.addEventListener("hashchange", () => navigate().catch((error) => report(error)));
   main.addEventListener("click", (event) => {
-    const link = event.target.closest("a.framework-hotspot");
+    const link = event.target.closest("a.framework-hotspot, a.experiment-citation");
     if (
       !link ||
       event.defaultPrevented ||
@@ -343,8 +396,8 @@ try {
     )
       return;
     const destination = parseRoute(link.hash);
-    // A repeated click has no hashchange event, but must still scroll to its category.
-    if (destination.page === "overview" && destination.category && link.hash === location.hash) {
+    // A repeated click has no hashchange event but should still scroll to its destination.
+    if (routeAnchorId(destination) && link.hash === location.hash) {
       event.preventDefault();
       navigate().catch((error) => report(error));
     }

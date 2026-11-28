@@ -44,4 +44,14 @@ python -B -m unittest discover -s tools -p test_prepare_leaderboard.py
 
 The public website test suite requires neither Python nor `tools/`. The deployed leaderboard reads only static JSON and requires no Python server.
 
+## Refresh Noise results
+
+From the development project, export the subject-level CSV using the same case aliases as the main results.
+
+```text
+python tools/prepare_noise_results.py --input /path/to/noise/all_metrics_long.csv --subject-map /path/to/subject-map.json
+```
+
+The exporter writes `website/data/noise_metrics.csv` and `website/data/noise_metrics.json`. It checks that models share the same noisy measurement at each target SNR and that the sampling mask stays fixed across SNR levels. Keep the subject map in the development workspace.
+
 See the [evaluation protocol](docs/evaluation_protocol.md), [scientific source verification](docs/protocol-verification.md) and [maintenance guide](docs/dashboard-maintenance.md) for methods and extension instructions.

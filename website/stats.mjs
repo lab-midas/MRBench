@@ -46,7 +46,7 @@ export function pairRows(rows, a, b) {
     .filter(([id]) => bb.has(id))
     .map(([id, row]) => ({ subject: id, a: row, b: bb.get(id) }));
 }
-export function validateRows(rows) {
+export function validateRows(rows, { conditionField } = {}) {
   const variants = new Map();
   if (!Array.isArray(rows) || !rows.length) throw new Error("Empty or invalid metrics table");
   const keys = new Set(),
@@ -85,7 +85,10 @@ export function validateRows(rows) {
       throw new Error("Different model variants require distinct model names or experiment tables");
     }
     variants.set(row.model, variant);
-    const key = JSON.stringify([...condition, row.subject, row.model]);
+    const level = conditionField === undefined ? null : row[conditionField];
+    if (conditionField !== undefined && !Number.isFinite(level))
+      throw new Error(`Invalid ${conditionField}`);
+    const key = JSON.stringify([...condition, level, row.subject, row.model]);
     if (keys.has(key)) throw new Error("Duplicate subject/model/condition");
     keys.add(key);
     identities.add(

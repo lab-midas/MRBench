@@ -20,6 +20,10 @@ export function protocolURL(section) {
 export function routeAnchorId(route) {
   if (route.page === "overview" && route.category) return `category-${route.category}`;
   if (route.page === "protocol" && route.section === "metrics") return "metric-definitions";
+  if (route.page === "experiment" && route.view === "details") {
+    const number = route.params.get("reference");
+    if (/^[1-9]\d*$/.test(number)) return `experiment-reference-${number}`;
+  }
   return null;
 }
 export function parseRoute(hash) {
@@ -51,20 +55,23 @@ export function parseRoute(hash) {
   }
   return { page: "not-found" };
 }
+function hasQualitativeResults(experiment) {
+  return experiment.qualitative.some((collection) => collection.conditions?.length);
+}
 export function hasResults(experiment) {
   return (
     experiment.status === "published" &&
-    (experiment.quantitative.length > 0 || experiment.qualitative.length > 0)
+    (experiment.quantitative.length > 0 || hasQualitativeResults(experiment))
   );
 }
 export function resolveExperimentView(experiment, requested = "details") {
   return requested === "results" && hasResults(experiment) ? "results" : "details";
 }
 export function availability(experiment) {
-  if (experiment.quantitative.length && experiment.qualitative.length)
+  if (experiment.quantitative.length && hasQualitativeResults(experiment))
     return "Quantitative & qualitative";
   if (experiment.quantitative.length) return "Quantitative results";
-  if (experiment.qualitative.length) return "Qualitative results";
+  if (hasQualitativeResults(experiment)) return "Qualitative results";
   return "Planned";
 }
 export function validateRegistry(registry) {
@@ -92,6 +99,20 @@ export function validateRegistry(registry) {
         entry.notes.some((note) => typeof note !== "string" || !note.trim()))
     )
       throw new Error(`Invalid experiment notes: ${entry.id}`);
+    if (
+      entry.references !== undefined &&
+      (!Array.isArray(entry.references) ||
+        entry.references.some(
+          (ref) =>
+            !ref?.term ||
+            !/^\w+$/.test(ref.term) ||
+            !ref.authors ||
+            !ref.title ||
+            !ref.publication ||
+            !/^10\.\d{4,9}\/[a-z0-9._;()/:\-]+$/i.test(ref.doi),
+        ))
+    )
+      throw new Error(`Invalid experiment references: ${entry.id}`);
     for (const field of ["quantitative", "qualitative", "illustrations", "sources"])
       if (!Array.isArray(entry[field])) throw new Error(`Missing ${field}: ${entry.id}`);
     for (const source of entry.sources)
@@ -101,8 +122,8 @@ export function validateRegistry(registry) {
         throw new Error(`Unlinked quantitative source: ${entry.id}`);
     if (!["planned", "published"].includes(entry.status))
       throw new Error(`Invalid status: ${entry.id}`);
-    const hasResults = entry.quantitative.length > 0 || entry.qualitative.length > 0;
-    if ((entry.status === "published") !== hasResults)
+    const hasContent = entry.quantitative.length > 0 || hasQualitativeResults(entry);
+    if ((entry.status === "published") !== hasContent)
       throw new Error(`Inconsistent availability: ${entry.id}`);
   }
   return registry;

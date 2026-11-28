@@ -11,7 +11,7 @@ import "./leaderboard.test.mjs";
 const registry = JSON.parse(readFileSync(new URL("./data/experiments.json", import.meta.url)));
 const rows = JSON.parse(readFileSync(new URL("./data/main_metrics.json", import.meta.url)));
 
-test("registry separates two published views from seven planned evaluations", () => {
+test("registry separates published results from planned evaluations", () => {
   validateRegistry(registry);
   assert.equal(registry.dimensions.length, 3);
   assert.equal(registry.experiments.length, 9);
@@ -30,7 +30,7 @@ test("registry separates two published views from seven planned evaluations", ()
   assert.match(acceleration.notes[1], /ACS width of 20/);
   assert.deepEqual(
     registry.experiments.filter((e) => e.status === "published").map((e) => e.id),
-    ["acceleration", "sampling"],
+    ["acceleration", "sampling", "acs", "noise"],
   );
   for (const entry of registry.experiments) {
     if (entry.status === "planned") {
@@ -39,14 +39,17 @@ test("registry separates two published views from seven planned evaluations", ()
       assert.deepEqual(entry.quantitative, []);
     }
     assert.equal(hasPublishedMedia(entry.illustrations), false);
-    assert.equal(hasPublishedMedia(entry.qualitative), entry.status === "published");
+    assert.equal(Boolean(entry.quantitative.length || hasPublishedMedia(entry.qualitative)), entry.status === "published");
     assert.equal(parseRoute(experimentURL(entry.id)).id, entry.id);
   }
-  for (const source of Object.values(registry.data_sources))
-    for (const field of ["metrics_path", "csv_path", "audit_path"]) {
+  for (const source of Object.values(registry.data_sources)) {
+    const fields = ["metrics_path", "csv_path"];
+    if (source.audit_path !== undefined) fields.push("audit_path");
+    for (const field of fields) {
       assert.ok(!source[field].startsWith("/"), "Paths must preserve the Pages project prefix");
       assert.ok(existsSync(new URL(source[field], import.meta.url)));
     }
+  }
 });
 test("registry rejects inconsistent availability, duplicates and unlinked sources", () => {
   const mutate = (fn) => {
@@ -58,7 +61,7 @@ test("registry rejects inconsistent availability, duplicates and unlinked source
     () =>
       validateRegistry(
         mutate((r) => {
-          r.experiments[2].status = "published";
+          r.experiments.find((entry) => entry.id === "mistriggering").status = "published";
         }),
       ),
     /availability/,
@@ -118,11 +121,18 @@ test("manuscript model colors and published variant labels are centralized", () 
   assert.equal(modelLabel("RAM", rows), "RAM DeepInv");
   assert.equal(modelLabel("CardioMM", rows), "CardioMM");
 });
+function assertFrameStrip(panel, { width, height, frames }) {
+  const png = readFileSync(new URL(panel.src, import.meta.url));
+  assert.equal(png.subarray(0, 8).toString("hex"), "89504e470d0a1a0a");
+  assert.equal(png.readUInt32BE(16), width);
+  assert.equal(png.readUInt32BE(20), (panel.height ?? height) * frames);
+}
 test("filter-linked cine panels match published conditions and have complete frame strips", () => {
-  for (const experiment of registry.experiments.filter((entry) => entry.status === "published")) {
+  for (const experiment of registry.experiments.filter((entry) =>
+    entry.qualitative.some((collection) => collection.followFilters),
+  )) {
     const [collection] = validateMedia(experiment.qualitative);
     assert.equal(collection.followFilters, true);
-    const { width, height, frames } = collection.playback;
     assert.ok(collection.conditions.length > 0);
     for (const condition of collection.conditions) {
       assert.ok(selectCondition(rows, condition.sampling, condition.acceleration).length > 0);
@@ -130,13 +140,81 @@ test("filter-linked cine panels match published conditions and have complete fra
         condition.panels.map((panel) => panel.label),
         ["Reference", "SDUM (Base)", "CardioMM", "RAM"],
       );
+      for (const panel of condition.panels) assertFrameStrip(panel, collection.playback);
+    }
+  }
+});
+test("ACS publishes both cine comparisons and preserves their recorded inference failures", () => {
+  const acs = registry.experiments.find((entry) => entry.id === "acs");
+  assert.equal(availability(acs), "Qualitative results");
+  assert.deepEqual(acs.quantitative, []);
+  assert.equal(acs.qualitative.length, 2);
+  const [controlled, vista] = validateMedia(acs.qualitative);
+  assert.equal(controlled.title, "Controlled ACS reduction");
+  assert.equal(controlled.comparisonTitle, "Cardiac cine comparison");
+  assert.equal(controlled.samplingLabel, "kt-uniform");
+  assert.equal(controlled.targetNetAcceleration, 6);
+  assert.equal(controlled.layout, "matrix");
+  assert.equal(controlled.standalone, true);
+  assert.equal(controlled.reference.role, "reference");
+  assert.ok(!controlled.reference.hidden);
+  assertFrameStrip(controlled.reference, controlled.playback);
+  assert.deepEqual(
+    controlled.conditions.map((condition) => condition.label),
+    ["ACS = 20 lines", "ACS = 15 lines", "ACS = 10 lines", "ACS = 5 lines", "ACS = 1 line"],
+  );
+  assert.deepEqual(
+    controlled.conditions.map((condition) => condition.netAcceleration),
+    [5.92, 5.95, 5.77, 6.06, 5.94],
+  );
+  assert.equal(vista.title, "VISTA sampling");
+  assert.equal(vista.standalone, true);
+  assert.equal(vista.layout, "matrix");
+  assert.equal(vista.reference.label, "Reference");
+  assert.ok(!vista.reference.hidden);
+  assertFrameStrip(vista.reference, vista.playback);
+  assert.deepEqual(
+    vista.conditions.map(({ label, netAcceleration }) => [label, netAcceleration]),
+    [["VISTA", 7.91], ["VISTA+ACS=20", 4.57]],
+  );
+
+  const failures = [];
+  for (const collection of [controlled, vista]) {
+    for (const condition of collection.conditions) {
+      assert.deepEqual(
+        condition.panels.map((panel) => panel.label),
+        ["Sampling mask", "Zero-filled", "SDUM", "CardioMM", "RAM"],
+      );
       for (const panel of condition.panels) {
-        const png = readFileSync(new URL(panel.src, import.meta.url));
-        assert.equal(png.subarray(0, 8).toString("hex"), "89504e470d0a1a0a");
-        assert.equal(png.readUInt32BE(16), width);
-        assert.equal(png.readUInt32BE(20), height * frames);
+        if (panel.failure) failures.push([collection.id, condition.id, panel.label, panel.failure]);
+        else assertFrameStrip(panel, collection.playback);
       }
     }
+  }
+  assert.deepEqual(failures, [
+    ["controlled-acs-reduction", "acs-1", "SDUM", "Inference failed"],
+    ["vista-sampling", "no-acs", "SDUM", "Inference failed"],
+    ["vista-sampling", "no-acs", "CardioMM", "Inference failed"],
+  ]);
+});
+test("Noise publishes a synchronized comparison for its three target SNRs", () => {
+  const noise = registry.experiments.find((entry) => entry.id === "noise");
+  assert.equal(availability(noise), "Quantitative & qualitative");
+  const [collection] = validateMedia(noise.qualitative);
+  assert.equal(collection.layout, "matrix");
+  assert.ok(!collection.followFilters);
+  assert.equal(collection.reference.label, "Reference");
+  assertFrameStrip(collection.reference, collection.playback);
+  assert.deepEqual(
+    collection.conditions.map((condition) => condition.label),
+    noise.noise_levels.map(({ snr_db }) => `${snr_db} dB`),
+  );
+  for (const condition of collection.conditions) {
+    assert.deepEqual(
+      condition.panels.map((panel) => panel.label),
+      ["Zero-filled", "SDUM", "CardioMM", "RAM"],
+    );
+    for (const panel of condition.panels) assertFrameStrip(panel, collection.playback);
   }
 });
 test("optional media accept condition-specific PNG comparisons and reject raw arrays", () => {

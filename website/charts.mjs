@@ -320,5 +320,5 @@ export function createCharts(state, renderResults) {
     );
   }
 
-  return { distribution, trend, samplingComparison };
+  return { distribution, trend, samplingComparison, comparisonLineChart };
 }

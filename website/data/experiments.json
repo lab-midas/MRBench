@@ -26,6 +26,13 @@
       "dataset": { "id": "inhouse-cine-sax", "label": "In-house cardiac cine (SAX)" },
       "cohort": "In-house cardiac cine · constructed multi-coil k-space",
       "context": "CardioMM-source physical masks; each subject and condition uses the same realized mask across models. Model-specific normalization, map estimation and conditioning are retained."
+    },
+    "noise-v1": {
+      "metrics_path": "data/noise_metrics.json",
+      "csv_path": "data/noise_metrics.csv",
+      "metric_protocol": "cmrbench_recon_metrics_v2_subject_p995",
+      "condition_field": "noise_snr_db",
+      "dataset": { "id": "inhouse-cine-sax", "label": "In-house cardiac cine (SAX)" }
     }
   },
   "experiments": [
@@ -171,6 +178,216 @@
                   "src": "assets/experiments/acceleration/kt-uniform/r24/ram-frames.png"
                 }
               ]
+            },
+            {
+              "id": "kt-gaussian-r8",
+              "label": "kt-Gaussian, nominal R = 8",
+              "sampling": "kt_gaussian|cardiomm",
+              "acceleration": 8,
+              "panels": [
+                {
+                  "role": "reference",
+                  "label": "Reference",
+                  "alt": "Reference short-axis cardiac cine.",
+                  "src": "assets/experiments/acceleration/kt-uniform/reference-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "SDUM (Base)",
+                  "model": "SDUM",
+                  "alt": "SDUM reconstruction of short-axis cardiac cine with kt-Gaussian at nominal R = 8.",
+                  "src": "assets/experiments/acceleration/kt-gaussian/r8/sdum_base-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "CardioMM",
+                  "model": "CardioMM",
+                  "alt": "CardioMM reconstruction of short-axis cardiac cine with kt-Gaussian at nominal R = 8.",
+                  "src": "assets/experiments/acceleration/kt-gaussian/r8/cardiomm-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "RAM",
+                  "model": "RAM",
+                  "alt": "RAM reconstruction of short-axis cardiac cine with kt-Gaussian at nominal R = 8.",
+                  "src": "assets/experiments/acceleration/kt-gaussian/r8/ram-frames.png"
+                }
+              ]
+            },
+            {
+              "id": "kt-gaussian-r16",
+              "label": "kt-Gaussian, nominal R = 16",
+              "sampling": "kt_gaussian|cardiomm",
+              "acceleration": 16,
+              "panels": [
+                {
+                  "role": "reference",
+                  "label": "Reference",
+                  "alt": "Reference short-axis cardiac cine.",
+                  "src": "assets/experiments/acceleration/kt-uniform/reference-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "SDUM (Base)",
+                  "model": "SDUM",
+                  "alt": "SDUM reconstruction of short-axis cardiac cine with kt-Gaussian at nominal R = 16.",
+                  "src": "assets/experiments/acceleration/kt-gaussian/r16/sdum_base-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "CardioMM",
+                  "model": "CardioMM",
+                  "alt": "CardioMM reconstruction of short-axis cardiac cine with kt-Gaussian at nominal R = 16.",
+                  "src": "assets/experiments/acceleration/kt-gaussian/r16/cardiomm-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "RAM",
+                  "model": "RAM",
+                  "alt": "RAM reconstruction of short-axis cardiac cine with kt-Gaussian at nominal R = 16.",
+                  "src": "assets/experiments/acceleration/kt-gaussian/r16/ram-frames.png"
+                }
+              ]
+            },
+            {
+              "id": "kt-gaussian-r24",
+              "label": "kt-Gaussian, nominal R = 24",
+              "sampling": "kt_gaussian|cardiomm",
+              "acceleration": 24,
+              "panels": [
+                {
+                  "role": "reference",
+                  "label": "Reference",
+                  "alt": "Reference short-axis cardiac cine.",
+                  "src": "assets/experiments/acceleration/kt-uniform/reference-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "SDUM (Base)",
+                  "model": "SDUM",
+                  "alt": "SDUM reconstruction of short-axis cardiac cine with kt-Gaussian at nominal R = 24.",
+                  "src": "assets/experiments/acceleration/kt-gaussian/r24/sdum_base-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "CardioMM",
+                  "model": "CardioMM",
+                  "alt": "CardioMM reconstruction of short-axis cardiac cine with kt-Gaussian at nominal R = 24.",
+                  "src": "assets/experiments/acceleration/kt-gaussian/r24/cardiomm-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "RAM",
+                  "model": "RAM",
+                  "alt": "RAM reconstruction of short-axis cardiac cine with kt-Gaussian at nominal R = 24.",
+                  "src": "assets/experiments/acceleration/kt-gaussian/r24/ram-frames.png"
+                }
+              ]
+            },
+            {
+              "id": "kt-radial-r8",
+              "label": "kt-radial (pseudo), nominal R = 8",
+              "sampling": "kt_radial|cardiomm",
+              "acceleration": 8,
+              "panels": [
+                {
+                  "role": "reference",
+                  "label": "Reference",
+                  "alt": "Reference short-axis cardiac cine.",
+                  "src": "assets/experiments/acceleration/kt-uniform/reference-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "SDUM (Base)",
+                  "model": "SDUM",
+                  "alt": "SDUM reconstruction of short-axis cardiac cine with kt-radial (pseudo) at nominal R = 8.",
+                  "src": "assets/experiments/acceleration/kt-radial/r8/sdum_base-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "CardioMM",
+                  "model": "CardioMM",
+                  "alt": "CardioMM reconstruction of short-axis cardiac cine with kt-radial (pseudo) at nominal R = 8.",
+                  "src": "assets/experiments/acceleration/kt-radial/r8/cardiomm-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "RAM",
+                  "model": "RAM",
+                  "alt": "RAM reconstruction of short-axis cardiac cine with kt-radial (pseudo) at nominal R = 8.",
+                  "src": "assets/experiments/acceleration/kt-radial/r8/ram-frames.png"
+                }
+              ]
+            },
+            {
+              "id": "kt-radial-r16",
+              "label": "kt-radial (pseudo), nominal R = 16",
+              "sampling": "kt_radial|cardiomm",
+              "acceleration": 16,
+              "panels": [
+                {
+                  "role": "reference",
+                  "label": "Reference",
+                  "alt": "Reference short-axis cardiac cine.",
+                  "src": "assets/experiments/acceleration/kt-uniform/reference-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "SDUM (Base)",
+                  "model": "SDUM",
+                  "alt": "SDUM reconstruction of short-axis cardiac cine with kt-radial (pseudo) at nominal R = 16.",
+                  "src": "assets/experiments/acceleration/kt-radial/r16/sdum_base-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "CardioMM",
+                  "model": "CardioMM",
+                  "alt": "CardioMM reconstruction of short-axis cardiac cine with kt-radial (pseudo) at nominal R = 16.",
+                  "src": "assets/experiments/acceleration/kt-radial/r16/cardiomm-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "RAM",
+                  "model": "RAM",
+                  "alt": "RAM reconstruction of short-axis cardiac cine with kt-radial (pseudo) at nominal R = 16.",
+                  "src": "assets/experiments/acceleration/kt-radial/r16/ram-frames.png"
+                }
+              ]
+            },
+            {
+              "id": "kt-radial-r24",
+              "label": "kt-radial (pseudo), nominal R = 24",
+              "sampling": "kt_radial|cardiomm",
+              "acceleration": 24,
+              "panels": [
+                {
+                  "role": "reference",
+                  "label": "Reference",
+                  "alt": "Reference short-axis cardiac cine.",
+                  "src": "assets/experiments/acceleration/kt-uniform/reference-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "SDUM (Base)",
+                  "model": "SDUM",
+                  "alt": "SDUM reconstruction of short-axis cardiac cine with kt-radial (pseudo) at nominal R = 24.",
+                  "src": "assets/experiments/acceleration/kt-radial/r24/sdum_base-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "CardioMM",
+                  "model": "CardioMM",
+                  "alt": "CardioMM reconstruction of short-axis cardiac cine with kt-radial (pseudo) at nominal R = 24.",
+                  "src": "assets/experiments/acceleration/kt-radial/r24/cardiomm-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "RAM",
+                  "model": "RAM",
+                  "alt": "RAM reconstruction of short-axis cardiac cine with kt-radial (pseudo) at nominal R = 24.",
+                  "src": "assets/experiments/acceleration/kt-radial/r24/ram-frames.png"
+                }
+              ]
             }
           ]
         }
@@ -219,6 +436,41 @@
           "playback": { "width": 174, "height": 192, "frames": 25, "frameMs": 120 },
           "conditions": [
             {
+              "id": "kt-uniform-r8",
+              "label": "kt-uniform, nominal R = 8",
+              "sampling": "kt_uniform|cardiomm",
+              "acceleration": 8,
+              "panels": [
+                {
+                  "role": "reference",
+                  "label": "Reference",
+                  "alt": "Reference short-axis cardiac cine.",
+                  "src": "assets/experiments/sampling/reference-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "SDUM (Base)",
+                  "model": "SDUM",
+                  "alt": "SDUM reconstruction of short-axis cardiac cine with kt-uniform at nominal R = 8.",
+                  "src": "assets/experiments/sampling/kt-uniform/r8/sdum_base-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "CardioMM",
+                  "model": "CardioMM",
+                  "alt": "CardioMM reconstruction of short-axis cardiac cine with kt-uniform at nominal R = 8.",
+                  "src": "assets/experiments/sampling/kt-uniform/r8/cardiomm-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "RAM",
+                  "model": "RAM",
+                  "alt": "RAM reconstruction of short-axis cardiac cine with kt-uniform at nominal R = 8.",
+                  "src": "assets/experiments/sampling/kt-uniform/r8/ram-frames.png"
+                }
+              ]
+            },
+            {
               "id": "kt-uniform-r16",
               "label": "kt-uniform, nominal R = 16",
               "sampling": "kt_uniform|cardiomm",
@@ -250,6 +502,76 @@
                   "model": "RAM",
                   "alt": "RAM reconstruction of short-axis cardiac cine with kt-uniform at nominal R = 16.",
                   "src": "assets/experiments/sampling/kt-uniform/r16/ram-frames.png"
+                }
+              ]
+            },
+            {
+              "id": "kt-uniform-r24",
+              "label": "kt-uniform, nominal R = 24",
+              "sampling": "kt_uniform|cardiomm",
+              "acceleration": 24,
+              "panels": [
+                {
+                  "role": "reference",
+                  "label": "Reference",
+                  "alt": "Reference short-axis cardiac cine.",
+                  "src": "assets/experiments/sampling/reference-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "SDUM (Base)",
+                  "model": "SDUM",
+                  "alt": "SDUM reconstruction of short-axis cardiac cine with kt-uniform at nominal R = 24.",
+                  "src": "assets/experiments/sampling/kt-uniform/r24/sdum_base-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "CardioMM",
+                  "model": "CardioMM",
+                  "alt": "CardioMM reconstruction of short-axis cardiac cine with kt-uniform at nominal R = 24.",
+                  "src": "assets/experiments/sampling/kt-uniform/r24/cardiomm-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "RAM",
+                  "model": "RAM",
+                  "alt": "RAM reconstruction of short-axis cardiac cine with kt-uniform at nominal R = 24.",
+                  "src": "assets/experiments/sampling/kt-uniform/r24/ram-frames.png"
+                }
+              ]
+            },
+            {
+              "id": "kt-gaussian-r8",
+              "label": "kt-Gaussian, nominal R = 8",
+              "sampling": "kt_gaussian|cardiomm",
+              "acceleration": 8,
+              "panels": [
+                {
+                  "role": "reference",
+                  "label": "Reference",
+                  "alt": "Reference short-axis cardiac cine.",
+                  "src": "assets/experiments/sampling/reference-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "SDUM (Base)",
+                  "model": "SDUM",
+                  "alt": "SDUM reconstruction of short-axis cardiac cine with kt-Gaussian at nominal R = 8.",
+                  "src": "assets/experiments/sampling/kt-gaussian/r8/sdum_base-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "CardioMM",
+                  "model": "CardioMM",
+                  "alt": "CardioMM reconstruction of short-axis cardiac cine with kt-Gaussian at nominal R = 8.",
+                  "src": "assets/experiments/sampling/kt-gaussian/r8/cardiomm-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "RAM",
+                  "model": "RAM",
+                  "alt": "RAM reconstruction of short-axis cardiac cine with kt-Gaussian at nominal R = 8.",
+                  "src": "assets/experiments/sampling/kt-gaussian/r8/ram-frames.png"
                 }
               ]
             },
@@ -289,6 +611,76 @@
               ]
             },
             {
+              "id": "kt-gaussian-r24",
+              "label": "kt-Gaussian, nominal R = 24",
+              "sampling": "kt_gaussian|cardiomm",
+              "acceleration": 24,
+              "panels": [
+                {
+                  "role": "reference",
+                  "label": "Reference",
+                  "alt": "Reference short-axis cardiac cine.",
+                  "src": "assets/experiments/sampling/reference-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "SDUM (Base)",
+                  "model": "SDUM",
+                  "alt": "SDUM reconstruction of short-axis cardiac cine with kt-Gaussian at nominal R = 24.",
+                  "src": "assets/experiments/sampling/kt-gaussian/r24/sdum_base-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "CardioMM",
+                  "model": "CardioMM",
+                  "alt": "CardioMM reconstruction of short-axis cardiac cine with kt-Gaussian at nominal R = 24.",
+                  "src": "assets/experiments/sampling/kt-gaussian/r24/cardiomm-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "RAM",
+                  "model": "RAM",
+                  "alt": "RAM reconstruction of short-axis cardiac cine with kt-Gaussian at nominal R = 24.",
+                  "src": "assets/experiments/sampling/kt-gaussian/r24/ram-frames.png"
+                }
+              ]
+            },
+            {
+              "id": "kt-radial-r8",
+              "label": "kt-radial (pseudo), nominal R = 8",
+              "sampling": "kt_radial|cardiomm",
+              "acceleration": 8,
+              "panels": [
+                {
+                  "role": "reference",
+                  "label": "Reference",
+                  "alt": "Reference short-axis cardiac cine.",
+                  "src": "assets/experiments/sampling/reference-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "SDUM (Base)",
+                  "model": "SDUM",
+                  "alt": "SDUM reconstruction of short-axis cardiac cine with kt-radial (pseudo) at nominal R = 8.",
+                  "src": "assets/experiments/sampling/kt-radial/r8/sdum_base-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "CardioMM",
+                  "model": "CardioMM",
+                  "alt": "CardioMM reconstruction of short-axis cardiac cine with kt-radial (pseudo) at nominal R = 8.",
+                  "src": "assets/experiments/sampling/kt-radial/r8/cardiomm-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "RAM",
+                  "model": "RAM",
+                  "alt": "RAM reconstruction of short-axis cardiac cine with kt-radial (pseudo) at nominal R = 8.",
+                  "src": "assets/experiments/sampling/kt-radial/r8/ram-frames.png"
+                }
+              ]
+            },
+            {
               "id": "kt-radial-r16",
               "label": "kt-radial (pseudo), nominal R = 16",
               "sampling": "kt_radial|cardiomm",
@@ -322,6 +714,41 @@
                   "src": "assets/experiments/sampling/kt-radial/r16/ram-frames.png"
                 }
               ]
+            },
+            {
+              "id": "kt-radial-r24",
+              "label": "kt-radial (pseudo), nominal R = 24",
+              "sampling": "kt_radial|cardiomm",
+              "acceleration": 24,
+              "panels": [
+                {
+                  "role": "reference",
+                  "label": "Reference",
+                  "alt": "Reference short-axis cardiac cine.",
+                  "src": "assets/experiments/sampling/reference-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "SDUM (Base)",
+                  "model": "SDUM",
+                  "alt": "SDUM reconstruction of short-axis cardiac cine with kt-radial (pseudo) at nominal R = 24.",
+                  "src": "assets/experiments/sampling/kt-radial/r24/sdum_base-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "CardioMM",
+                  "model": "CardioMM",
+                  "alt": "CardioMM reconstruction of short-axis cardiac cine with kt-radial (pseudo) at nominal R = 24.",
+                  "src": "assets/experiments/sampling/kt-radial/r24/cardiomm-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "RAM",
+                  "model": "RAM",
+                  "alt": "RAM reconstruction of short-axis cardiac cine with kt-radial (pseudo) at nominal R = 24.",
+                  "src": "assets/experiments/sampling/kt-radial/r24/ram-frames.png"
+                }
+              ]
             }
           ]
         }
@@ -334,7 +761,7 @@
       "id": "acs",
       "name": "ACS dependence",
       "dimension": "acquisition",
-      "status": "planned",
+      "status": "published",
       "description": "Evaluate dependence on fully sampled autocalibration signal by varying the ACS region or omitting ACS.",
       "objective": "Evaluate model dependence on the size and availability of a fully-sampled autocalibration signal (ACS) region.",
       "setup_format": "table",
@@ -361,8 +788,326 @@
         "VISTA sampling does not contain a fully-sampled ACS region for each cardiac phase or slice. For comparison, 20 fully-sampled central k-space lines are added to the same VISTA mask.",
         "SDUM and CardioMM rely on ACS data for internal coil sensitivity estimation; RAM uses externally provided coil sensitivity maps."
       ],
+      "references": [
+        {
+          "term": "VISTA",
+          "authors": "Ahmad R, Xue H, Giri S, Ding Y, Craft J, Simonetti OP",
+          "title": "Variable density incoherent spatiotemporal acquisition (VISTA) for highly accelerated cardiac MRI",
+          "publication": "Magnetic Resonance in Medicine. 2015;74(5):1266–1278.",
+          "doi": "10.1002/mrm.25507"
+        }
+      ],
       "quantitative": [],
-      "qualitative": [],
+      "qualitative": [
+        {
+          "id": "controlled-acs-reduction",
+          "title": "Controlled ACS reduction",
+          "comparisonTitle": "Cardiac cine comparison",
+          "samplingLabel": "kt-uniform",
+          "targetNetAcceleration": 6,
+          "standalone": true,
+          "layout": "matrix",
+          "playback": {
+            "width": 174,
+            "height": 192,
+            "frames": 25,
+            "frameMs": 120
+          },
+          "reference": {
+            "role": "reference",
+            "label": "Reference",
+            "alt": "Reference short-axis cardiac cine for the controlled ACS reduction experiment.",
+            "src": "assets/experiments/acs/controlled-reduction/reference-frames.png"
+          },
+          "conditions": [
+            {
+              "id": "acs-20",
+              "label": "ACS = 20 lines",
+              "netAcceleration": 5.92,
+              "panels": [
+                {
+                  "role": "mask",
+                  "label": "Sampling mask",
+                  "alt": "Sampling mask at ACS = 20 lines.",
+                  "src": "assets/experiments/acs/controlled-reduction/acs-20/mask-frames.png",
+                  "height": 221
+                },
+                {
+                  "role": "zero-filled",
+                  "label": "Zero-filled",
+                  "alt": "Zero-filled at ACS = 20 lines.",
+                  "src": "assets/experiments/acs/controlled-reduction/acs-20/zero_filled-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "SDUM",
+                  "alt": "SDUM at ACS = 20 lines.",
+                  "src": "assets/experiments/acs/controlled-reduction/acs-20/sdum_base-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "CardioMM",
+                  "alt": "CardioMM at ACS = 20 lines.",
+                  "src": "assets/experiments/acs/controlled-reduction/acs-20/cardiomm-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "RAM",
+                  "alt": "RAM at ACS = 20 lines.",
+                  "src": "assets/experiments/acs/controlled-reduction/acs-20/ram-frames.png"
+                }
+              ]
+            },
+            {
+              "id": "acs-15",
+              "label": "ACS = 15 lines",
+              "netAcceleration": 5.95,
+              "panels": [
+                {
+                  "role": "mask",
+                  "label": "Sampling mask",
+                  "alt": "Sampling mask at ACS = 15 lines.",
+                  "src": "assets/experiments/acs/controlled-reduction/acs-15/mask-frames.png",
+                  "height": 221
+                },
+                {
+                  "role": "zero-filled",
+                  "label": "Zero-filled",
+                  "alt": "Zero-filled at ACS = 15 lines.",
+                  "src": "assets/experiments/acs/controlled-reduction/acs-15/zero_filled-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "SDUM",
+                  "alt": "SDUM at ACS = 15 lines.",
+                  "src": "assets/experiments/acs/controlled-reduction/acs-15/sdum_base-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "CardioMM",
+                  "alt": "CardioMM at ACS = 15 lines.",
+                  "src": "assets/experiments/acs/controlled-reduction/acs-15/cardiomm-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "RAM",
+                  "alt": "RAM at ACS = 15 lines.",
+                  "src": "assets/experiments/acs/controlled-reduction/acs-15/ram-frames.png"
+                }
+              ]
+            },
+            {
+              "id": "acs-10",
+              "label": "ACS = 10 lines",
+              "netAcceleration": 5.77,
+              "panels": [
+                {
+                  "role": "mask",
+                  "label": "Sampling mask",
+                  "alt": "Sampling mask at ACS = 10 lines.",
+                  "src": "assets/experiments/acs/controlled-reduction/acs-10/mask-frames.png",
+                  "height": 221
+                },
+                {
+                  "role": "zero-filled",
+                  "label": "Zero-filled",
+                  "alt": "Zero-filled at ACS = 10 lines.",
+                  "src": "assets/experiments/acs/controlled-reduction/acs-10/zero_filled-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "SDUM",
+                  "alt": "SDUM at ACS = 10 lines.",
+                  "src": "assets/experiments/acs/controlled-reduction/acs-10/sdum_base-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "CardioMM",
+                  "alt": "CardioMM at ACS = 10 lines.",
+                  "src": "assets/experiments/acs/controlled-reduction/acs-10/cardiomm-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "RAM",
+                  "alt": "RAM at ACS = 10 lines.",
+                  "src": "assets/experiments/acs/controlled-reduction/acs-10/ram-frames.png"
+                }
+              ]
+            },
+            {
+              "id": "acs-5",
+              "label": "ACS = 5 lines",
+              "netAcceleration": 6.06,
+              "panels": [
+                {
+                  "role": "mask",
+                  "label": "Sampling mask",
+                  "alt": "Sampling mask at ACS = 5 lines.",
+                  "src": "assets/experiments/acs/controlled-reduction/acs-5/mask-frames.png",
+                  "height": 221
+                },
+                {
+                  "role": "zero-filled",
+                  "label": "Zero-filled",
+                  "alt": "Zero-filled at ACS = 5 lines.",
+                  "src": "assets/experiments/acs/controlled-reduction/acs-5/zero_filled-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "SDUM",
+                  "alt": "SDUM at ACS = 5 lines.",
+                  "src": "assets/experiments/acs/controlled-reduction/acs-5/sdum_base-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "CardioMM",
+                  "alt": "CardioMM at ACS = 5 lines.",
+                  "src": "assets/experiments/acs/controlled-reduction/acs-5/cardiomm-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "RAM",
+                  "alt": "RAM at ACS = 5 lines.",
+                  "src": "assets/experiments/acs/controlled-reduction/acs-5/ram-frames.png"
+                }
+              ]
+            },
+            {
+              "id": "acs-1",
+              "label": "ACS = 1 line",
+              "netAcceleration": 5.94,
+              "panels": [
+                {
+                  "role": "mask",
+                  "label": "Sampling mask",
+                  "alt": "Sampling mask at ACS = 1 line.",
+                  "src": "assets/experiments/acs/controlled-reduction/acs-1/mask-frames.png",
+                  "height": 221
+                },
+                {
+                  "role": "zero-filled",
+                  "label": "Zero-filled",
+                  "alt": "Zero-filled at ACS = 1 line.",
+                  "src": "assets/experiments/acs/controlled-reduction/acs-1/zero_filled-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "SDUM",
+                  "failure": "Inference failed"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "CardioMM",
+                  "alt": "CardioMM at ACS = 1 line.",
+                  "src": "assets/experiments/acs/controlled-reduction/acs-1/cardiomm-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "RAM",
+                  "alt": "RAM at ACS = 1 line.",
+                  "src": "assets/experiments/acs/controlled-reduction/acs-1/ram-frames.png"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "vista-sampling",
+          "title": "VISTA sampling",
+          "comparisonTitle": "Cardiac cine comparison",
+          "samplingLabel": "VISTA, nominal R = 8",
+          "standalone": true,
+          "layout": "matrix",
+          "playback": {
+            "width": 174,
+            "height": 192,
+            "frames": 25,
+            "frameMs": 120
+          },
+          "reference": {
+            "role": "reference",
+            "label": "Reference",
+            "alt": "Reference short-axis cardiac cine for the VISTA sampling experiment.",
+            "src": "assets/experiments/acs/controlled-reduction/reference-frames.png"
+          },
+          "conditions": [
+            {
+              "id": "no-acs",
+              "label": "VISTA",
+              "netAcceleration": 7.91,
+              "panels": [
+                {
+                  "role": "mask",
+                  "label": "Sampling mask",
+                  "alt": "Sampling mask for VISTA sampling, Without ACS.",
+                  "src": "assets/experiments/acs/vista/no-acs/mask-frames.png",
+                  "height": 221
+                },
+                {
+                  "role": "zero-filled",
+                  "label": "Zero-filled",
+                  "alt": "Zero-filled for VISTA sampling, Without ACS.",
+                  "src": "assets/experiments/acs/vista/no-acs/zero_filled-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "SDUM",
+                  "failure": "Inference failed"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "CardioMM",
+                  "failure": "Inference failed"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "RAM",
+                  "alt": "RAM for VISTA sampling, Without ACS.",
+                  "src": "assets/experiments/acs/vista/no-acs/ram-frames.png"
+                }
+              ]
+            },
+            {
+              "id": "acs-20",
+              "label": "VISTA+ACS=20",
+              "netAcceleration": 4.57,
+              "panels": [
+                {
+                  "role": "mask",
+                  "label": "Sampling mask",
+                  "alt": "Sampling mask for VISTA sampling, ACS = 20 lines.",
+                  "src": "assets/experiments/acs/vista/acs-20/mask-frames.png",
+                  "height": 221
+                },
+                {
+                  "role": "zero-filled",
+                  "label": "Zero-filled",
+                  "alt": "Zero-filled for VISTA sampling, ACS = 20 lines.",
+                  "src": "assets/experiments/acs/vista/acs-20/zero_filled-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "SDUM",
+                  "alt": "SDUM for VISTA sampling, ACS = 20 lines.",
+                  "src": "assets/experiments/acs/vista/acs-20/sdum_base-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "CardioMM",
+                  "alt": "CardioMM for VISTA sampling, ACS = 20 lines.",
+                  "src": "assets/experiments/acs/vista/acs-20/cardiomm-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "RAM",
+                  "alt": "RAM for VISTA sampling, ACS = 20 lines.",
+                  "src": "assets/experiments/acs/vista/acs-20/ram-frames.png"
+                }
+              ]
+            }
+          ]
+        }
+      ],
       "illustrations": [],
       "sources": []
     },
@@ -370,18 +1115,136 @@
       "id": "noise",
       "name": "Noise",
       "dimension": "acquisition",
-      "status": "planned",
+      "status": "published",
       "description": "Evaluate robustness to complex Gaussian measurement noise in acquired multi-coil k-space.",
+      "objective": "Evaluate model robustness to increasing levels of measurement noise in k-space.",
       "setup": [
         {
-          "label": "Planned comparison",
-          "text": "Add circular complex Gaussian noise only to acquired entries, including acquired ACS, and share each noisy measurement across models. Report target and realized SNR, noise seed and map-estimation behavior with the results."
+          "label": "Evaluation dataset",
+          "text": "In-house cardiac cine (short-axis)."
         }
       ],
-      "quantitative": [],
-      "qualitative": [],
+      "noise_levels": [
+        { "snr_db": 35, "label": "Lower noise" },
+        { "snr_db": 30, "label": "Intermediate noise" },
+        { "snr_db": 25, "label": "Higher noise" }
+      ],
+      "quantitative": [{ "type": "noise", "source": "noise-v1" }],
+      "qualitative": [
+        {
+          "id": "noise-cine-comparison",
+          "title": "Noise comparison by target SNR",
+          "comparisonTitle": "Cardiac cine comparison",
+          "samplingLabel": "kt-uniform, nominal R = 8",
+          "layout": "matrix",
+          "playback": {
+            "width": 174,
+            "height": 192,
+            "frames": 25,
+            "frameMs": 120
+          },
+          "reference": {
+            "role": "reference",
+            "label": "Reference",
+            "alt": "Reference short-axis cardiac cine for the Noise experiment.",
+            "src": "assets/experiments/acs/controlled-reduction/reference-frames.png"
+          },
+          "conditions": [
+            {
+              "id": "snr-35",
+              "label": "35 dB",
+              "panels": [
+                {
+                  "role": "zero-filled",
+                  "label": "Zero-filled",
+                  "alt": "Zero-filled short-axis cardiac cine at a target SNR of 35 dB.",
+                  "src": "assets/experiments/noise/snr-35/zero_filled-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "SDUM",
+                  "alt": "SDUM short-axis cardiac cine at a target SNR of 35 dB.",
+                  "src": "assets/experiments/noise/snr-35/sdum_base-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "CardioMM",
+                  "alt": "CardioMM short-axis cardiac cine at a target SNR of 35 dB.",
+                  "src": "assets/experiments/noise/snr-35/cardiomm-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "RAM",
+                  "alt": "RAM short-axis cardiac cine at a target SNR of 35 dB.",
+                  "src": "assets/experiments/noise/snr-35/ram-frames.png"
+                }
+              ]
+            },
+            {
+              "id": "snr-30",
+              "label": "30 dB",
+              "panels": [
+                {
+                  "role": "zero-filled",
+                  "label": "Zero-filled",
+                  "alt": "Zero-filled short-axis cardiac cine at a target SNR of 30 dB.",
+                  "src": "assets/experiments/noise/snr-30/zero_filled-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "SDUM",
+                  "alt": "SDUM short-axis cardiac cine at a target SNR of 30 dB.",
+                  "src": "assets/experiments/noise/snr-30/sdum_base-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "CardioMM",
+                  "alt": "CardioMM short-axis cardiac cine at a target SNR of 30 dB.",
+                  "src": "assets/experiments/noise/snr-30/cardiomm-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "RAM",
+                  "alt": "RAM short-axis cardiac cine at a target SNR of 30 dB.",
+                  "src": "assets/experiments/noise/snr-30/ram-frames.png"
+                }
+              ]
+            },
+            {
+              "id": "snr-25",
+              "label": "25 dB",
+              "panels": [
+                {
+                  "role": "zero-filled",
+                  "label": "Zero-filled",
+                  "alt": "Zero-filled short-axis cardiac cine at a target SNR of 25 dB.",
+                  "src": "assets/experiments/noise/snr-25/zero_filled-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "SDUM",
+                  "alt": "SDUM short-axis cardiac cine at a target SNR of 25 dB.",
+                  "src": "assets/experiments/noise/snr-25/sdum_base-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "CardioMM",
+                  "alt": "CardioMM short-axis cardiac cine at a target SNR of 25 dB.",
+                  "src": "assets/experiments/noise/snr-25/cardiomm-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "RAM",
+                  "alt": "RAM short-axis cardiac cine at a target SNR of 25 dB.",
+                  "src": "assets/experiments/noise/snr-25/ram-frames.png"
+                }
+              ]
+            }
+          ]
+        }
+      ],
       "illustrations": [],
-      "sources": []
+      "sources": ["noise-v1"]
     },
     {
       "id": "mistriggering",
