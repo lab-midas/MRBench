@@ -1,3 +1,4 @@
+import { svgEl } from "./dom.mjs";
 import { describe } from "./stats.mjs";
 import { modelColor, modelLabel, modelNames } from "./models.mjs";
 import { patternKey, resultPatternLabel, patterns } from "./experiments/conditions.mjs";
@@ -7,12 +8,6 @@ export function createCharts(state, renderResults) {
   const color = modelColor;
   const label = (model) => modelLabel(model, state.rows);
   const models = () => modelNames(state.rows);
-  function svgEl(tag, attrs = {}, text) {
-    const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
-    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
-    if (text !== undefined) node.textContent = text;
-    return node;
-  }
   function add(svg, tag, attrs, text) {
     const node = svgEl(tag, attrs, text);
     svg.append(node);
@@ -78,9 +73,9 @@ export function createCharts(state, renderResults) {
       tip.hidden = true;
       renderResults();
       // Restore focus to the corresponding rebuilt point for keyboard users.
-      document
-        .querySelector('#distribution [data-subject="' + state.subject + '"]')
-        ?.focus({ preventScroll: true });
+      const restored = node.id
+        ? $(node.id) : document.querySelector('#distribution [data-subject="' + state.subject + '"]');
+      restored?.focus({ preventScroll: true });
     };
     node.addEventListener("click", select);
     node.addEventListener("keydown", (e) => {
@@ -127,6 +122,27 @@ export function createCharts(state, renderResults) {
   function currentRows() {
     return samplingRows().filter((r) => r.requested_R === Number($("acceleration").value));
   }
+  function drawBox(svg, y, center, values, shade, { halfWidth = 21, opacity = 1 } = {}) {
+    const summary = describe(values);
+    const group = add(svg, "g", { opacity });
+    add(group, "line", {
+      x1: center, x2: center, y1: y(summary.min), y2: y(summary.max),
+      stroke: shade, "stroke-width": 1.3,
+    });
+    for (const value of [summary.min, summary.max])
+      add(group, "line", {
+        x1: center - 9, x2: center + 9, y1: y(value), y2: y(value), stroke: shade,
+      });
+    add(group, "rect", {
+      x: center - halfWidth, y: y(summary.q3), width: 2 * halfWidth,
+      height: Math.max(2, y(summary.q1) - y(summary.q3)),
+      fill: shade, "fill-opacity": 0.13, stroke: shade, "stroke-width": 1.2,
+    });
+    add(group, "line", {
+      x1: center - halfWidth, x2: center + halfWidth, y1: y(summary.median), y2: y(summary.median),
+      stroke: shade, "stroke-width": 2,
+    });
+  }
   function distribution(rows) {
     const metric = state.metric;
     const names = models();
@@ -140,42 +156,8 @@ export function createCharts(state, renderResults) {
       const group = rows.filter((r) => r.model === model);
       if (!group.length) return;
       const center = 108 + index * (370 / Math.max(1, names.length - 1));
-      const summary = describe(group.map((r) => r[metric]));
       const shade = color(model, index);
-      add(svg, "line", {
-        x1: center,
-        x2: center,
-        y1: y(summary.min),
-        y2: y(summary.max),
-        stroke: shade,
-        "stroke-width": 1.3,
-      });
-      for (const value of [summary.min, summary.max])
-        add(svg, "line", {
-          x1: center - 9,
-          x2: center + 9,
-          y1: y(value),
-          y2: y(value),
-          stroke: shade,
-        });
-      add(svg, "rect", {
-        x: center - 21,
-        y: y(summary.q3),
-        width: 42,
-        height: Math.max(2, y(summary.q1) - y(summary.q3)),
-        fill: shade,
-        "fill-opacity": 0.13,
-        stroke: shade,
-        "stroke-width": 1.2,
-      });
-      add(svg, "line", {
-        x1: center - 21,
-        x2: center + 21,
-        y1: y(summary.median),
-        y2: y(summary.median),
-        stroke: shade,
-        "stroke-width": 2,
-      });
+      drawBox(svg, y, center, group.map((row) => row[metric]), shade);
       for (const row of group) {
         const selected = row.subject === state.subject;
         const dot = add(svg, "circle", {
@@ -200,6 +182,56 @@ export function createCharts(state, renderResults) {
         { x: center, y: 280, "text-anchor": "middle", fill: "#203149", "font-size": 11 },
         model === "RAM" ? "RAM" : label(model),
       );
+    });
+  }
+
+  function representationComparison(rows, paired, deltaContainer) {
+    const metric = state.metric;
+    const pairs = rows.map((row) => ({
+      row, original: paired.get(row)[metric], synthetic: row[metric],
+      delta: row[metric] - paired.get(row)[metric],
+    }));
+    const raw = svgChart($("distribution"), `${metric} by model and k-space input for matched subjects`);
+    const change = svgChart($(deltaContainer), `Paired ${metric} change, synthetic minus original`);
+    const y = axis(raw, range(pairs.flatMap(({ original, synthetic }) => [original, synthetic])), metric);
+    const limit = 1.1 * Math.max(0.0001, ...pairs.map(({ delta }) => Math.abs(delta)));
+    const yChange = axis(change, [-limit, limit], metric);
+    add(change, "line", {
+      x1: 46, x2: 500, y1: yChange(0), y2: yChange(0),
+      stroke: "#798698", "stroke-dasharray": "4 4",
+    });
+
+    const names = modelNames(rows);
+    names.forEach((model, index) => {
+      const group = pairs.filter(({ row }) => row.model === model);
+      const center = 46 + (index + 0.5) * (454 / names.length);
+      const shade = color(model);
+      for (const [field, title, svg, yScale, x, opacity] of [
+        ["original", "Original", raw, y, center - 31, 0.48],
+        ["synthetic", "Synthetic", raw, y, center + 31, 0.8],
+        ["delta", "Paired change", change, yChange, center, 0.8],
+      ]) {
+        drawBox(svg, yScale, x, group.map((pair) => pair[field]), shade, { halfWidth: 14, opacity });
+        for (const pair of group) {
+          const subject = pair.row.subject;
+          const selected = state.subject === subject;
+          const value = fmt(pair[field], metric);
+          const dot = add(svg, "circle", {
+            id: `representation-${field}-${index}-${subject}`,
+            cx: x + jitter(subject) * 0.49, cy: yScale(pair[field]), r: selected ? 4.5 : 2.5,
+            fill: shade, "fill-opacity": selected ? 1 : opacity,
+            stroke: selected ? "#203149" : "none", "stroke-width": 1.5, tabindex: 0,
+          });
+          dot.dataset.subject = subject;
+          showTip(dot, value, `${subject}, ${label(model)}, ${title}, ${metric} ${value}`);
+        }
+        if (field !== "delta")
+          add(svg, "text", { x, y: 274, "text-anchor": "middle", fill: "#61738a", "font-size": 10 }, title);
+      }
+      for (const [svg, textY] of [[raw, 294], [change, 280]])
+        add(svg, "text", {
+          x: center, y: textY, "text-anchor": "middle", fill: "#203149", "font-size": 11,
+        }, model === "RAM" ? "RAM" : label(model));
     });
   }
 
@@ -320,5 +352,5 @@ export function createCharts(state, renderResults) {
     );
   }
 
-  return { distribution, trend, samplingComparison, comparisonLineChart };
+  return { distribution, representationComparison, trend, samplingComparison, comparisonLineChart };
 }

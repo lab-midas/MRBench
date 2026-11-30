@@ -46,6 +46,25 @@ export function pairRows(rows, a, b) {
     .filter(([id]) => bb.has(id))
     .map(([id, row]) => ({ subject: id, a: row, b: bb.get(id) }));
 }
+export function pairRepresentations(original, synthetic) {
+  const key = (row) => JSON.stringify([
+    row.subject, row.model, row.sampling, row.sampling_implementation, row.requested_R,
+  ]);
+  const baseline = new Map(original.map((row) => [key(row), row]));
+  return new Map(synthetic.map((row) => {
+    const base = baseline.get(key(row));
+    // The original CardioMM export records the implementation and the synthetic export records its variant.
+    const variant = row.model === "CardioMM" && row.variant_or_implementation === "default"
+      ? "official_pinned_source" : row.variant_or_implementation;
+    if (
+      !base || base.variant_or_implementation !== variant ||
+      ["dataset", "metric_protocol", "ncalib", "seed", "binary_mask_sha256"]
+        .some((field) => base[field] !== row[field]) ||
+      Math.abs(base.actual_R - row.actual_R) > 1e-12
+    ) throw new Error("Original and synthetic k-space results have unmatched conditions");
+    return [row, base];
+  }));
+}
 export function validateRows(rows, { conditionField } = {}) {
   const variants = new Map();
   if (!Array.isArray(rows) || !rows.length) throw new Error("Empty or invalid metrics table");

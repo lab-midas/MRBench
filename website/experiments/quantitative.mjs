@@ -1,9 +1,9 @@
 import { el } from "../dom.mjs";
-import { describe } from "../stats.mjs";
+import { describe, pairRepresentations } from "../stats.mjs";
 import { modelColor, modelLabel, modelNames } from "../models.mjs";
 import { createCharts } from "../charts.mjs";
 import { acceleration } from "./acceleration.mjs";
-import { noise, targetSNRs } from "./noise.mjs";
+import { noise } from "./noise.mjs";
 import { sampling } from "./sampling.mjs";
 import {
   METRICS,
@@ -15,7 +15,46 @@ import {
 } from "./conditions.mjs";
 
 // Each entry owns its comparison module; future experiments can register other renderers.
-export const QUANTITATIVE_MODULES = Object.freeze({ acceleration, sampling, noise });
+export const QUANTITATIVE_MODULES = Object.freeze({
+  acceleration,
+  sampling,
+  noise,
+  representation: {
+    title: "Paired change",
+    container: "paired-change",
+    caption: "Synthetic minus original for each subject and model. Negative NRMSE changes and positive PSNR or SSIM changes favor synthetic k-space.",
+    paired: true,
+  },
+  mistriggering: {
+    title: "Across mistriggering fractions",
+    container: "mistriggering-comparison",
+    caption: "Mean ± SD at each fraction of sampled k-space lines affected by mistriggering.",
+    level: {
+      param: "fraction",
+      label: "Mistriggering fraction",
+      axisTitle: "Mistriggering fraction (%)",
+      format: (value) => `${Number((100 * value).toFixed(4))}%`,
+    },
+  },
+  respiratory: {
+    title: "Across respiratory amplitudes",
+    container: "respiratory-comparison",
+    caption: "Mean ± SD at each simulated respiratory motion amplitude.",
+    level: {
+      param: "amplitude",
+      label: "Respiratory amplitude",
+      axisTitle: "Respiratory amplitude (px)",
+      format: (value) => `${value} px`,
+    },
+    context: (row) => `Respiratory cycles = ${row.respiratory_cycles}`,
+  },
+});
+
+export function sweepLevels(rows, field, { descending = false } = {}) {
+  return [...new Set(rows.map((row) => row[field]))].sort(
+    (a, b) => descending ? b - a : a - b,
+  );
+}
 
 function filter(id, label, choices, selected) {
   const wrapper = el("label", label, { for: id });
@@ -35,10 +74,12 @@ function chartCard(title, container, caption) {
   return card;
 }
 
-export function mountQuantitative(root, { module, source, rows, params, onSelection }) {
+export function mountQuantitative(root, { module, source, rows, baselineRows, params, onSelection }) {
   const definition = QUANTITATIVE_MODULES[module.type];
   if (!definition) throw new Error(`Unsupported quantitative module: ${module.type}`);
-  const usesTargetSNR = module.type === "noise";
+  const level = definition.level;
+  const paired = definition.paired ? pairRepresentations(baselineRows, rows) : null;
+  const levelField = source.condition_field;
   const selection = initialSelection(rows, params, definition.defaultAcceleration);
   const state = { rows, metric: selection.metric, subject: null };
   const section = el("section", null, {
@@ -49,12 +90,14 @@ export function mountQuantitative(root, { module, source, rows, params, onSelect
   const heading = el("div", null, { class: "section-heading" });
   heading.append(el("h2", "Quantitative results", { id: "quantitative-title" }));
   const downloads = el("div", null, { class: "data-links" });
-  downloads.append(el("a", "Download data (CSV)", { href: source.csv_path, download: "" }));
+  downloads.append(el("a", paired ? "Download paired data (CSV)" : "Download data (CSV)", {
+    href: source.csv_path, download: "",
+  }));
   heading.append(downloads);
   section.append(heading);
-  const controls = el("div", null, { class: usesTargetSNR ? "controls controls-noise" : "controls" });
+  const controls = el("div", null, { class: level || paired ? "controls controls-sweep" : "controls" });
   const { id, label } = source.dataset;
-  if (!usesTargetSNR) controls.append(filter("results-dataset", "Dataset", [[id, label]], id));
+  if (!level && !paired) controls.append(filter("results-dataset", "Dataset", [[id, label]], id));
   const samplingFilter = filter(
     "sampling",
     "Sampling pattern",
@@ -74,11 +117,11 @@ export function mountQuantitative(root, { module, source, rows, params, onSelect
     selection.metric,
   );
   controls.append(samplingFilter, rFilter);
-  const snrFilter = usesTargetSNR ? filter("target-snr", "Target SNR", [], "") : null;
-  if (snrFilter) {
+  const levelFilter = level ? filter(`sweep-${level.param}`, level.label, [], "") : null;
+  if (levelFilter) {
     samplingFilter.hidden = patterns(rows).length === 1;
     rFilter.hidden = accelerations(rows).length === 1;
-    controls.append(snrFilter);
+    controls.append(levelFilter);
   }
   controls.append(metricFilter);
   const context = el("div", null, { class: "condition-context" });
@@ -96,9 +139,11 @@ export function mountQuantitative(root, { module, source, rows, params, onSelect
   }
   const chartsRoot = el("div", null, { class: "charts" });
   const distributionCard = chartCard(
-    "Subject distribution",
+    paired ? "Original vs. magnitude-derived" : "Subject distribution",
     "distribution",
-    "Dots: subjects. Box: median and interquartile range; whiskers: observed range.\nSelect a dot to highlight that subject across models.",
+    paired
+      ? "Both inputs use the same subjects. Boxes show medians and interquartile ranges. Select a dot to highlight that subject across both plots."
+      : "Dots: subjects. Box: median and interquartile range; whiskers: observed range.\nSelect a dot to highlight that subject across models.",
   );
   const comparisonCard = chartCard(definition.title, definition.container, definition.caption);
   chartsRoot.append(distributionCard, comparisonCard);
@@ -115,26 +160,26 @@ export function mountQuantitative(root, { module, source, rows, params, onSelect
   const samplingSelect = samplingFilter.querySelector("select");
   const rSelect = rFilter.querySelector("select");
   const metricSelect = metricFilter.querySelector("select");
-  const snrSelect = snrFilter?.querySelector("select");
+  const levelSelect = levelFilter?.querySelector("select");
   const charts = createCharts(state, render);
-  if (snrSelect) updateTargetSNRs(params.get("snr"));
+  if (levelSelect) updateLevels(params.get(level.param));
 
   function acquisitionRows() {
     return selectCondition(rows, samplingSelect.value, rSelect.value);
   }
 
-  function updateTargetSNRs(preferred) {
-    if (!snrSelect) return;
-    const levels = targetSNRs(acquisitionRows());
-    snrSelect.replaceChildren(...levels.map((snr) => el("option", `${snr} dB`, { value: snr })));
+  function updateLevels(preferred) {
+    if (!levelSelect) return;
+    const levels = sweepLevels(acquisitionRows(), levelField, level);
+    levelSelect.replaceChildren(...levels.map((value) => el("option", level.format(value), { value })));
     if (preferred != null && levels.includes(Number(preferred)))
-      snrSelect.value = String(Number(preferred));
+      levelSelect.value = String(Number(preferred));
   }
 
   function render() {
     const acquisition = acquisitionRows();
-    const snr = snrSelect ? Number(snrSelect.value) : null;
-    const current = snrSelect ? acquisition.filter((row) => row.noise_snr_db === snr) : acquisition;
+    const value = levelSelect ? Number(levelSelect.value) : null;
+    const current = levelSelect ? acquisition.filter((row) => row[levelField] === value) : acquisition;
     if (!current.length) throw new Error("No results for the selected condition");
     const actualStats = describe([
       ...new Map(current.map((r) => [r.subject, r.actual_R])).values(),
@@ -144,17 +189,46 @@ export function mountQuantitative(root, { module, source, rows, params, onSelect
     const min = actualStats.min.toFixed(2);
     const max = actualStats.max.toFixed(2);
     const actualR = `Actual R: median ${median} (range ${min}~${max}), ACS=${first.ncalib}`;
-    actual.textContent = usesTargetSNR
+    actual.textContent = level
       ? [
           label,
           samplingFilter.hidden && resultPatternLabel(samplingSelect.value),
           rFilter.hidden && `Nominal R = ${rSelect.value}`,
           actualR,
+          definition.context?.(first),
         ].filter(Boolean).join(", ")
       : actualR;
+    if (paired) {
+      const matched = actualStats.n;
+      const original = selectCondition(baselineRows, samplingSelect.value, rSelect.value);
+      const total = new Set(original.map((row) => row.subject)).size;
+      const coverage = matched === total ? `${matched} matched subjects`
+        : `${matched} of ${total} matched subjects (${total - matched} without eligible synthetic results)`;
+      actual.textContent = `${label}, ${actualR}, ${coverage}`;
+    }
     direction.textContent = `${state.metric}${state.metric === "PSNR" ? " (dB)" : ""}, ${state.metric === "NRMSE" ? "Lower" : "Higher"} is better`;
-    charts.distribution(current);
-    definition.draw(charts, { acquisitionRows: acquisition, snr, metric: state.metric });
+    if (paired) {
+      charts.representationComparison(current, paired, definition.container);
+    } else {
+      charts.distribution(current);
+    }
+    if (level) {
+      const position = (value) => level.descending ? -value : value;
+      charts.comparisonLineChart({
+        container: definition.container,
+        labelText: `${state.metric} mean and subject SD ${definition.title.replace(/^Across /, "across ")}`,
+        axisTitle: level.axisTitle,
+        ticks: sweepLevels(acquisition, levelField, level).map((value) => ({
+          position: position(value),
+          label: level.format(value),
+        })),
+        selected: position(value),
+        rows: acquisition,
+        positionOf: (row) => position(row[levelField]),
+      });
+    } else if (!paired) {
+      definition.draw(charts);
+    }
     selected.textContent = state.subject
       ? `Highlighted subject: ${state.subject}`
       : "No subject selected.";
@@ -163,7 +237,7 @@ export function mountQuantitative(root, { module, source, rows, params, onSelect
       sampling: samplingSelect.value,
       R: rSelect.value,
       metric: state.metric,
-      ...(snrSelect ? { snr: snrSelect.value } : {}),
+      ...(levelSelect ? { [level.param]: levelSelect.value } : {}),
     });
   }
   samplingSelect.addEventListener("change", () => {
@@ -171,16 +245,16 @@ export function mountQuantitative(root, { module, source, rows, params, onSelect
     const rs = accelerations(rows, samplingSelect.value);
     rSelect.replaceChildren(...rs.map((r) => el("option", `R = ${r}`, { value: r })));
     if (rs.includes(oldR)) rSelect.value = String(oldR);
-    updateTargetSNRs(snrSelect?.value);
+    updateLevels(levelSelect?.value);
     state.subject = null;
     render();
   });
   rSelect.addEventListener("change", () => {
-    updateTargetSNRs(snrSelect?.value);
+    updateLevels(levelSelect?.value);
     state.subject = null;
     render();
   });
-  snrSelect?.addEventListener("change", () => {
+  levelSelect?.addEventListener("change", () => {
     state.subject = null;
     render();
   });

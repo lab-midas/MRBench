@@ -10,6 +10,12 @@ import {
 import { validateRows } from "./stats.mjs";
 import { mountQuantitative, QUANTITATIVE_MODULES } from "./experiments/quantitative.mjs";
 import { renderNoiseDetails } from "./experiments/noise.mjs";
+import { renderMistriggeringDetails } from "./experiments/mistriggering.mjs";
+import { renderRespiratoryDetails } from "./experiments/respiratory.mjs";
+import { renderScalingDetails } from "./experiments/scaling.mjs";
+import { renderSyntheticKspaceDetails } from "./experiments/synthetic-kspace.mjs";
+import { renderDatasetShiftDetails } from "./experiments/dataset-shift.mjs";
+import { setupFacts, setupTable } from "./experiments/details.mjs";
 import { mountMedia, validateMedia } from "./media.mjs";
 import { renderProtocol } from "./protocol.mjs";
 import { mountFramework } from "./framework.mjs";
@@ -144,29 +150,11 @@ function renderSetup(root, experiment) {
 
   const setup = el("section", null, { class: "setup", "aria-labelledby": "setup-heading" });
   setup.append(el("h2", "Experiment setup", { id: "setup-heading" }));
-  const isTable = experiment.setup_format === "table";
-  const descriptions = el(isTable ? "table" : "dl", null, {
-    class: isTable ? "setup-table" : "setup-list",
-  });
-  let body = descriptions;
-  if (isTable) {
-    descriptions.append(el("caption", "Experiment setup parameters", { class: "sr-only" }));
-    const head = el("thead");
-    const row = el("tr");
-    row.append(...["Parameter", "Description"].map((label) => el("th", label, { scope: "col" })));
-    head.append(row);
-    body = el("tbody");
-    descriptions.append(head, body);
-  }
-  for (const item of experiment.setup) {
-    const group = el(isTable ? "tr" : "div");
-    group.append(
-      el(isTable ? "th" : "dt", item.label, isTable ? { scope: "row" } : {}),
-      citedText(isTable ? "td" : "dd", item.text),
-    );
-    body.append(group);
-  }
-  setup.append(descriptions);
+  setup.append(
+    experiment.setup_format === "table"
+      ? setupTable(experiment.setup, { renderText: citedText })
+      : setupFacts(experiment.setup, citedText),
+  );
   if (experiment.notes?.length) {
     const notes = el("div", null, { class: "setup-notes" });
     const list = el("ul");
@@ -270,6 +258,11 @@ async function renderExperiment(route, token) {
     );
     main.append(objective);
     if (experiment.id === "noise") renderNoiseDetails(main, experiment);
+    else if (experiment.id === "mistriggering") renderMistriggeringDetails(main, experiment);
+    else if (experiment.id === "respiratory") renderRespiratoryDetails(main, experiment);
+    else if (experiment.id === "scaling") renderScalingDetails(main, experiment);
+    else if (experiment.id === "synthetic-kspace") renderSyntheticKspaceDetails(main, experiment);
+    else if (experiment.id === "dataset-shift") renderDatasetShiftDetails(main, experiment);
     else renderSetup(main, experiment);
     mountMedia(main, experiment.illustrations, "Experiment illustration", "illustrations");
     if (route.view === "results")
@@ -289,13 +282,17 @@ async function renderExperiment(route, token) {
     const loading = el("p", "Loading quantitative results…", { class: "loading", role: "status" });
     main.append(loading);
     try {
-      const rows = await metrics(module.source);
+      const [rows, baselineRows] = await Promise.all([
+        metrics(module.source),
+        module.baseline ? metrics(module.baseline) : null,
+      ]);
       if (token !== request) return;
       loading.remove();
       mountQuantitative(main, {
         module,
         source: registry.data_sources[module.source],
         rows,
+        baselineRows,
         params: route.params,
         onSelection(selection) {
           updateQualitative?.(selection);

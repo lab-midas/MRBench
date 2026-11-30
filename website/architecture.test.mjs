@@ -30,7 +30,7 @@ test("registry separates published results from planned evaluations", () => {
   assert.match(acceleration.notes[1], /ACS width of 20/);
   assert.deepEqual(
     registry.experiments.filter((e) => e.status === "published").map((e) => e.id),
-    ["acceleration", "sampling", "acs", "noise"],
+    ["acceleration", "sampling", "acs", "noise", "mistriggering", "respiratory", "scaling", "synthetic-kspace", "dataset-shift"],
   );
   for (const entry of registry.experiments) {
     if (entry.status === "planned") {
@@ -61,7 +61,7 @@ test("registry rejects inconsistent availability, duplicates and unlinked source
     () =>
       validateRegistry(
         mutate((r) => {
-          r.experiments.find((entry) => entry.id === "mistriggering").status = "published";
+          r.experiments.find((entry) => entry.id === "dataset-shift").status = "planned";
         }),
       ),
     /availability/,
@@ -136,11 +136,43 @@ test("filter-linked cine panels match published conditions and have complete fra
     assert.ok(collection.conditions.length > 0);
     for (const condition of collection.conditions) {
       assert.ok(selectCondition(rows, condition.sampling, condition.acceleration).length > 0);
-      assert.deepEqual(
-        condition.panels.map((panel) => panel.label),
-        ["Reference", "SDUM (Base)", "CardioMM", "RAM"],
-      );
+      if (collection.layout !== "paired") {
+        assert.deepEqual(
+          condition.panels.map((panel) => panel.label),
+          ["Reference", "SDUM (Base)", "CardioMM", "RAM"],
+        );
+      }
       for (const panel of condition.panels) assertFrameStrip(panel, collection.playback);
+    }
+  }
+});
+test("Magnitude-derived cine pairs reuse acceleration panels across all nine conditions", () => {
+  const magnitude = registry.experiments.find((entry) => entry.id === "synthetic-kspace");
+  const acceleration = registry.experiments.find((entry) => entry.id === "acceleration");
+  const [comparison] = validateMedia(magnitude.qualitative);
+  const [original] = acceleration.qualitative;
+  assert.equal(comparison.layout, "paired");
+  assert.equal(comparison.followFilters, true);
+  assert.equal(comparison.unavailableMessage, "Coming soon");
+  assert.deepEqual(comparison.playback, original.playback);
+  assert.deepEqual(
+    comparison.conditions.map(({ sampling, acceleration }) => [sampling, acceleration]),
+    ["kt_uniform", "kt_gaussian", "kt_radial"].flatMap((pattern) =>
+      [8, 16, 24].map((factor) => [`${pattern}|cardiomm`, factor]),
+    ),
+  );
+  for (const condition of comparison.conditions) {
+    const baseline = original.conditions.find(
+      (entry) => entry.sampling === condition.sampling && entry.acceleration === condition.acceleration,
+    );
+    const originals = baseline.panels.filter((panel) => panel.model);
+    assert.equal(condition.panels.length, originals.length * 2);
+    for (const [index, panel] of originals.entries()) {
+      const [base, synthetic] = condition.panels.slice(index * 2, index * 2 + 2);
+      assert.deepEqual([base.model, synthetic.model], [panel.model, panel.model]);
+      assert.deepEqual([base.label, synthetic.label], ["Original k-space", "Magnitude-derived k-space"]);
+      assert.equal(base.src, panel.src);
+      assert.equal(synthetic.src, base.src.replace("/acceleration/", "/magnitude/"));
     }
   }
 });
@@ -197,24 +229,90 @@ test("ACS publishes both cine comparisons and preserves their recorded inference
     ["vista-sampling", "no-acs", "CardioMM", "Inference failed"],
   ]);
 });
-test("Noise publishes a synchronized comparison for its three target SNRs", () => {
-  const noise = registry.experiments.find((entry) => entry.id === "noise");
-  assert.equal(availability(noise), "Quantitative & qualitative");
-  const [collection] = validateMedia(noise.qualitative);
-  assert.equal(collection.layout, "matrix");
-  assert.ok(!collection.followFilters);
-  assert.equal(collection.reference.label, "Reference");
-  assertFrameStrip(collection.reference, collection.playback);
-  assert.deepEqual(
-    collection.conditions.map((condition) => condition.label),
-    noise.noise_levels.map(({ snr_db }) => `${snr_db} dB`),
-  );
-  for (const condition of collection.conditions) {
+for (const [id, expectedLabels] of [
+  ["noise", ["No added noise", "35 dB", "30 dB", "25 dB"]],
+  ["mistriggering", ["0% (No added motion)", "10%", "20%", "30%"]],
+  ["respiratory", ["0 px (No added motion)", "2 px", "5 px", "10 px"]],
+]) {
+  test(`${id} publishes the baseline and three levels in one synchronized comparison`, () => {
+    const experiment = registry.experiments.find((entry) => entry.id === id);
+    assert.equal(availability(experiment), "Quantitative & qualitative");
+    const collections = validateMedia(experiment.qualitative);
+    assert.equal(collections.length, 1);
+    const [collection] = collections;
+    assert.equal(collection.layout, "matrix");
+    assert.ok(!collection.followFilters);
+    assert.equal(collection.reference.label, "Reference");
+    assertFrameStrip(collection.reference, collection.playback);
     assert.deepEqual(
-      condition.panels.map((panel) => panel.label),
-      ["Zero-filled", "SDUM", "CardioMM", "RAM"],
+      collection.conditions.map((condition) => condition.label),
+      expectedLabels,
     );
-    for (const panel of condition.panels) assertFrameStrip(panel, collection.playback);
+    for (const condition of collection.conditions) {
+      assert.deepEqual(
+        condition.panels.map((panel) => panel.label),
+        ["Zero-filled", "SDUM", "CardioMM", "RAM"],
+      );
+      for (const panel of condition.panels) assertFrameStrip(panel, collection.playback);
+    }
+  });
+}
+test("Global scaling publishes a cine matrix with two shared panels followed by one fastMRI figure", () => {
+  const scaling = registry.experiments.find((entry) => entry.id === "scaling");
+  assert.equal(availability(scaling), "Qualitative results");
+  assert.deepEqual(scaling.quantitative, []);
+  const collections = validateMedia(scaling.qualitative);
+  assert.equal(collections.length, 2);
+  const [cine, fastMRI] = collections;
+  assert.equal(cine.title, "In-house cardiac cine");
+  assert.equal(cine.layout, "matrix");
+  assert.equal(cine.standalone, true);
+  assert.deepEqual(cine.conditions.map(({ label }) => label), [
+    "α = 0.01", "α = 0.1", "α = 1", "α = 10", "α = 100",
+  ]);
+  assert.deepEqual(cine.sharedPanels.map(({ label }) => label), ["Reference", "Zero-filled"]);
+  for (const panel of cine.sharedPanels) assertFrameStrip(panel, cine.playback);
+  for (const condition of cine.conditions) {
+    assert.deepEqual(condition.panels.map(({ label }) => label), ["SDUM", "CardioMM", "RAM"]);
+    for (const panel of condition.panels) assertFrameStrip(panel, cine.playback);
+  }
+  assert.equal(fastMRI.title, "Additional experiment on fastMRI");
+  assert.equal(fastMRI.standalone, true);
+  assert.equal(fastMRI.playback, undefined);
+  assert.equal(fastMRI.conditions.length, 1);
+  assert.equal(fastMRI.conditions[0].panels.length, 1);
+  const [panel] = fastMRI.conditions[0].panels;
+  assert.match(panel.src, /result_fastMRI_ram_scaling\.png$/);
+  assert.ok(existsSync(new URL(panel.src, import.meta.url)));
+});
+test("Dataset shift groups the cine views by playback control and publishes static fastMRI panels", () => {
+  const experiment = registry.experiments.find((entry) => entry.id === "dataset-shift");
+  assert.equal(availability(experiment), "Qualitative results");
+  assert.deepEqual(experiment.quantitative, []);
+  const collections = validateMedia(experiment.qualitative);
+  assert.deepEqual(
+    collections.map(({ id, playback, conditions }) => [
+      id, Boolean(playback), conditions.map(({ label, netAcceleration }) => [label, netAcceleration]),
+    ]),
+    [
+      ["inhouse-sax", true, [["SAX", 4.25]]],
+      ["cmrxrecon-sax", true, [["SAX", 4.71]]],
+      ["cmrxrecon-lax", true, [["2CH", 4.36], ["3CH", 4.36], ["4CH", 4.36]]],
+      ["fastmri-static", false, [["fastMRI knee", 5.25], ["fastMRI brain", 5.25]]],
+    ],
+  );
+  for (const { layout, playback, conditions } of collections) {
+    assert.equal(layout, "matrix");
+    for (const { panels } of conditions) {
+      assert.deepEqual(panels.map(({ label }) => label), ["Reference", "Zero-filled", "SDUM", "CardioMM", "RAM"]);
+      for (const panel of panels) {
+        if (playback) assertFrameStrip(panel, playback);
+        else {
+          assert.match(panel.src, /\/fastmri-(knee|brain)\/[a-z-]+\.png$/);
+          assert.ok(existsSync(new URL(panel.src, import.meta.url)));
+        }
+      }
+    }
   }
 });
 test("optional media accept condition-specific PNG comparisons and reject raw arrays", () => {

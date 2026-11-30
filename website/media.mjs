@@ -26,12 +26,22 @@ export function validateMedia(collections) {
     const ids = new Set();
     const selections = new Set();
     const matrix = collection.layout === "matrix";
-    if (matrix && (!collection.playback || collection.followFilters))
-      throw new Error("Image matrices require cine playback and independent conditions");
+    const paired = collection.layout === "paired";
+    if (matrix && collection.followFilters)
+      throw new Error("Image matrices require independent conditions");
+    if (paired && !collection.playback) throw new Error("Paired cine panels require playback settings");
     if (matrix && collection.reference) {
-      if (collection.reference.role !== "reference")
+      if (!collection.playback || collection.reference.role !== "reference")
         throw new Error("Invalid cine matrix reference");
       validatePanel(collection.reference, collection);
+    }
+    if (collection.sharedPanels !== undefined) {
+      if (!matrix || !collection.playback || collection.reference || !Array.isArray(collection.sharedPanels))
+        throw new Error("Shared panels require a cine matrix without a separate reference");
+      for (const panel of collection.sharedPanels) {
+        if (!panel?.src || panel.failure) throw new Error("Shared cine panels require an image");
+        validatePanel(panel, collection);
+      }
     }
     for (const condition of collection.conditions) {
       if (!condition.id || ids.has(condition.id) || !condition.label || !condition.panels?.length)
@@ -63,6 +73,15 @@ export function validateMedia(collections) {
           throw new Error("Invalid or duplicate image filter condition");
         selections.add(key);
       }
+      if (paired) {
+        const models = new Set();
+        for (let index = 0; index < condition.panels.length; index += 2) {
+          const [first, second] = condition.panels.slice(index, index + 2);
+          if (!first.model || !second || first.model !== second.model || models.has(first.model))
+            throw new Error("Each model needs one complete cine pair");
+          models.add(first.model);
+        }
+      }
       for (const panel of condition.panels) validatePanel(panel, collection);
     }
   }
@@ -77,7 +96,7 @@ function validatePanel(panel, collection) {
     throw new Error("Incomplete image panel");
   if (panel.height !== undefined && (!Number.isInteger(panel.height) || panel.height < 1))
     throw new Error("Invalid image height");
-  if (collection.layout === "matrix" && panel.role !== "reference" && panel.failure) {
+  if (collection.layout === "matrix" && collection.playback && panel.role !== "reference" && panel.failure) {
     if (typeof panel.failure !== "string" || panel.src)
       throw new Error("Invalid cine failure entry");
     return;
@@ -88,9 +107,11 @@ function validatePanel(panel, collection) {
     throw new Error("Use experiment-local pre-rendered PNG or GIF assets");
   if (collection.playback && !panel.src.endsWith(".png"))
     throw new Error("Pausable cine panels require PNG frame strips");
+  if (collection.layout === "matrix" && !collection.playback && !panel.src.endsWith(".png"))
+    throw new Error("Static image matrices require PNG panels");
 }
 
-function configurePlayback(host, { width, height, frames, frameMs }) {
+function configurePlayback(host, { width, height, frames, frameMs }, title) {
   host.style.setProperty("--cine-aspect", `${width} / ${height}`);
   host.style.setProperty("--cine-frames", frames);
   host.style.setProperty("--cine-duration", `${frames * frameMs}ms`);
@@ -98,6 +119,7 @@ function configurePlayback(host, { width, height, frames, frameMs }) {
   const setPaused = (paused) => {
     host.classList.toggle("cine-paused", paused);
     button.textContent = paused ? "Play all" : "Pause all";
+    if (title) button.setAttribute("aria-label", `${button.textContent} for ${title}`);
   };
   setPaused(window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   button.addEventListener("click", () => setPaused(!host.classList.contains("cine-paused")));
@@ -115,7 +137,7 @@ function appendNetAcceleration(element, operator, value) {
   element.append("R", el("sub", "net"), ` ${operator} ${value}`);
 }
 
-function renderCineMatrix({
+function renderImageMatrix({
   title,
   comparisonTitle,
   samplingLabel,
@@ -123,11 +145,12 @@ function renderCineMatrix({
   conditions,
   playback,
   reference: referencePanel,
+  sharedPanels = referencePanel ? [referencePanel] : [],
 }) {
-  const reference = referencePanel?.hidden ? null : referencePanel;
+  const sharedColumns = sharedPanels.filter((panel) => !panel.hidden);
   const columns = conditions[0].panels;
   const article = el("article", null, { class: "media-collection cine-matrix cine-grid" });
-  article.style.setProperty("--cine-matrix-columns", columns.length + Number(Boolean(reference)));
+  article.style.setProperty("--cine-matrix-columns", columns.length + sharedColumns.length);
   const content = el("div", null, { class: "cine-matrix-content" });
   const toolbar = el("div", null, { class: "cine-toolbar" });
   const summary = el("div");
@@ -140,7 +163,8 @@ function renderCineMatrix({
     }
     summary.append(context);
   }
-  toolbar.append(summary, configurePlayback(article, playback));
+  toolbar.append(summary);
+  if (playback) toolbar.append(configurePlayback(article, playback, title));
   content.append(toolbar);
 
   const table = el("table", null, { "aria-label": title });
@@ -151,9 +175,10 @@ function renderCineMatrix({
     header.append(el("div", label, { class: "cine-matrix-column-label" }));
     heading.append(header);
   }
-  if (reference) {
-    const header = el("th", null, { scope: "col", class: "cine-matrix-reference-column" });
-    header.append(el("div", reference.label, { class: "cine-matrix-column-label" }));
+  for (const [index, panel] of sharedColumns.entries()) {
+    const header = el("th", null, { scope: "col" });
+    if (index === 0) header.classList.add("cine-matrix-reference-column");
+    header.append(el("div", panel.label, { class: "cine-matrix-column-label" }));
     heading.append(header);
   }
 
@@ -170,17 +195,20 @@ function renderCineMatrix({
     header.append(text);
     row.append(header);
     for (const panel of panels) {
-      const cellContent = panel.failure
-        ? el("div", panel.failure, { class: "cine-matrix-failure" })
-        : cineFrame(panel, playback);
+      let cellContent;
+      if (panel.failure) cellContent = el("div", panel.failure, { class: "cine-matrix-failure" });
+      else if (playback) cellContent = cineFrame(panel, playback);
+      else cellContent = el("img", null, {
+        class: "cine-matrix-still", src: panel.src, alt: panel.alt, loading: "lazy",
+      });
       row.insertCell().append(cellContent);
     }
   }
-  if (reference) {
+  for (const [index, panel] of sharedColumns.entries()) {
     const cell = body.rows[0].insertCell();
-    cell.classList.add("cine-matrix-reference-column");
+    if (index === 0) cell.classList.add("cine-matrix-reference-column");
     cell.rowSpan = conditions.length;
-    cell.append(cineFrame(reference, playback));
+    cell.append(cineFrame(panel, playback));
   }
   const scroller = el("div", null, {
     class: "cine-matrix-scroll",
@@ -221,7 +249,21 @@ export function mountMedia(root, collections, heading, id, { showEmpty = false }
     }
     if (!collection.conditions.length) continue;
     if (collection.layout === "matrix") {
-      parent.append(renderCineMatrix(collection));
+      parent.append(renderImageMatrix(collection));
+      continue;
+    }
+    const [firstCondition] = collection.conditions;
+    if (
+      collection.standalone && !collection.followFilters && !collection.playback && !collection.caption &&
+      collection.conditions.length === 1 && firstCondition.panels.length === 1
+    ) {
+      const [panel] = firstCondition.panels;
+      parent.append(el("img", null, {
+        class: "media-result-image",
+        src: panel.src,
+        alt: panel.alt,
+        loading: "lazy",
+      }));
       continue;
     }
     const article = el("article", null, { class: "media-collection" });
@@ -238,36 +280,53 @@ export function mountMedia(root, collections, heading, id, { showEmpty = false }
       article.append(toolbar);
     } else article.append(title);
 
+    function mediaFigure(panel) {
+      const figure = el("figure", null, {
+        class: "media-panel",
+        ...(playback ? { "data-model": panel.model ?? panel.role } : {}),
+      });
+      if (panel.model && !playback) figure.style.borderTopColor = modelColor(panel.model);
+      const variantRows = panel.variant
+        ? [{ model: panel.model, variant_or_implementation: panel.variant }]
+        : [];
+      const caption = el(
+        "figcaption",
+        `${panel.model && !collection.followFilters ? modelLabel(panel.model, variantRows) + " · " : ""}${panel.label}`,
+      );
+      let image;
+      if (!panel.src) {
+        image = el("p", "Reference unavailable", { class: "media-unavailable" });
+      } else if (playback) {
+        image = cineFrame(panel, playback);
+      } else {
+        image = el("img", null, { src: panel.src, alt: panel.alt, loading: "lazy" });
+      }
+      if (playback) figure.append(caption, image);
+      else figure.append(image, caption);
+      return figure;
+    }
     const draw = (condition) => {
       if (playbackButton) playbackButton.hidden = !condition.panels.some((panel) => panel.src);
-      grid.replaceChildren(
-        ...condition.panels.map((panel) => {
-          const figure = el("figure", null, {
-            class: "media-panel",
-            ...(playback ? { "data-model": panel.model ?? panel.role } : {}),
-          });
-          if (panel.model && !playback) figure.style.borderTopColor = modelColor(panel.model);
-          const variantRows = panel.variant
-            ? [{ model: panel.model, variant_or_implementation: panel.variant }]
-            : [];
-          const caption = el(
-            "figcaption",
-            `${panel.model && !collection.followFilters ? modelLabel(panel.model, variantRows) + " · " : ""}${panel.label}`,
-          );
-          let image;
-          if (!panel.src) {
-            image = el("p", "Reference unavailable", { class: "media-unavailable" });
-          } else if (playback) {
-            image = cineFrame(panel, playback);
-          } else {
-            image = el("img", null, { src: panel.src, alt: panel.alt, loading: "lazy" });
-          }
-          if (playback) figure.append(caption, image);
-          else figure.append(image, caption);
-          return figure;
-        }),
-      );
+      const figures = condition.panels.map(mediaFigure);
+      if (collection.layout !== "paired") {
+        grid.replaceChildren(...figures);
+        return;
+      }
+      const groups = [];
+      for (let index = 0; index < figures.length; index += 2) {
+        const { model, variant } = condition.panels[index];
+        const group = el("section", null, { class: "cine-pair", "data-model": model });
+        const heading = el("h4", modelLabel(model, [{ model, variant_or_implementation: variant }]), {
+          class: "cine-matrix-column-label",
+        });
+        const images = el("div", null, { class: "cine-pair-images" });
+        images.append(figures[index], figures[index + 1]);
+        group.append(heading, images);
+        groups.push(group);
+      }
+      grid.replaceChildren(...groups);
     };
+    if (collection.layout === "paired") grid.classList.add("media-grid-paired");
     if (collection.followFilters) {
       grid.classList.add("media-grid-linked");
       const status = el("p", "Select a sampling pattern and nominal acceleration above.", {
@@ -285,7 +344,7 @@ export function mountMedia(root, collections, heading, id, { showEmpty = false }
         );
         status.textContent = condition
           ? condition.label
-          : "Reconstruction images are unavailable for the selected condition.";
+          : (collection.unavailableMessage ?? "Reconstruction images are unavailable for the selected condition.");
         if (condition) draw(condition);
         else {
           grid.replaceChildren();

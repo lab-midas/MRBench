@@ -11,10 +11,10 @@ are tracked separately in the dashboard.
 | Acceleration and k-t sampling | Patient-sweep runners and samplers | Full main table: 65 subjects × 3 models × 3 families × R8/16/24 |
 | VISTA and ACS dependence | VISTA sampler, ACS/preflight support and QC plotting | Empty placeholder; no result asset or cohort metrics included |
 | Complex measurement noise | Noise controller, noise sweeps, fully sampled QC | Empty placeholder; no noise table or figure included |
-| Cardiac mistriggering | Motion simulator/controller and QC plotting | Implemented; no local final metrics or prepared motion assets |
-| Respiratory motion | Motion simulator/controller and QC plotting | Implemented translation surrogate; no local final cohort results |
-| Global input scaling | Scaling controller and QC plotting | Implemented; separate single-slice fastMRI diagnostics exist privately and are not the cardiac cohort |
-| Magnitude-derived k-space | Construction controller and QC plotting | Implemented; no locally available final cohort results |
+| Cardiac mistriggering | Motion simulator/controller and QC plotting | Subject-level metrics for 10%, 20%, and 30% mistriggering across 65 cases, plus a cine comparison at 0%, 10%, 20%, and 30% |
+| Respiratory motion | Motion simulator/controller and QC plotting | Subject-level metrics for 2, 5, and 10 px amplitudes at four cycles across 65 cases, plus a cine comparison at 0, 2, 5, and 10 px |
+| Global input scaling | Scaling controller and QC plotting | In-house cardiac cine comparisons at 0.01, 0.1, 1, 10, and 100, plus a static fastMRI brain comparison for RAM |
+| Magnitude-derived k-space | Construction controller and QC plotting | Matched original and synthetic metrics and paired cine examples at nominal R = 8, 16, and 24 for k-t uniform, Gaussian, and pseudo-radial sampling |
 | Dataset shift | Static fastMRI reader and preparation | Input capability; further cross-dataset benchmark results planned |
 
 ## Main retrospective study

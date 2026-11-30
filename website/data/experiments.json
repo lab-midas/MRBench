@@ -33,6 +33,26 @@
       "metric_protocol": "cmrbench_recon_metrics_v2_subject_p995",
       "condition_field": "noise_snr_db",
       "dataset": { "id": "inhouse-cine-sax", "label": "In-house cardiac cine (SAX)" }
+    },
+    "mistriggering-v1": {
+      "metrics_path": "data/mistriggering_metrics.json",
+      "csv_path": "data/mistriggering_metrics.csv",
+      "metric_protocol": "cmrbench_recon_metrics_v2_subject_p995",
+      "condition_field": "mistrigger_fraction",
+      "dataset": { "id": "inhouse-cine-sax", "label": "In-house cardiac cine (SAX)" }
+    },
+    "respiratory-v1": {
+      "metrics_path": "data/respiratory_metrics.json",
+      "csv_path": "data/respiratory_metrics.csv",
+      "metric_protocol": "cmrbench_recon_metrics_v2_subject_p995",
+      "condition_field": "respiratory_amplitude_px",
+      "dataset": { "id": "inhouse-cine-sax", "label": "In-house cardiac cine (SAX)" }
+    },
+    "magnitude-v1": {
+      "metrics_path": "data/magnitude_metrics.json",
+      "csv_path": "data/magnitude_comparison.csv",
+      "metric_protocol": "cmrbench_recon_metrics_v2_subject_p995",
+      "dataset": { "id": "inhouse-cine-sax", "label": "In-house cardiac cine (SAX)" }
     }
   },
   "experiments": [
@@ -1151,6 +1171,36 @@
           },
           "conditions": [
             {
+              "id": "no-added-noise",
+              "label": "No added noise",
+              "panels": [
+                {
+                  "role": "zero-filled",
+                  "label": "Zero-filled",
+                  "alt": "Zero-filled short-axis cardiac cine with no added noise.",
+                  "src": "assets/experiments/noise/no-added-noise/zero_filled-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "SDUM",
+                  "alt": "SDUM short-axis cardiac cine with no added noise.",
+                  "src": "assets/experiments/noise/no-added-noise/sdum_base-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "CardioMM",
+                  "alt": "CardioMM short-axis cardiac cine with no added noise.",
+                  "src": "assets/experiments/noise/no-added-noise/cardiomm-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "RAM",
+                  "alt": "RAM short-axis cardiac cine with no added noise.",
+                  "src": "assets/experiments/noise/no-added-noise/ram-frames.png"
+                }
+              ]
+            },
+            {
               "id": "snr-35",
               "label": "35 dB",
               "panels": [
@@ -1250,52 +1300,517 @@
       "id": "mistriggering",
       "name": "Mistriggering motion",
       "dimension": "acquisition",
-      "status": "planned",
+      "status": "published",
       "description": "Evaluate sensitivity to cardiac phase inconsistencies using a phase-line replacement surrogate.",
+      "objective": "Evaluate model robustness to cardiac phase inconsistencies caused by ECG mistriggering.",
       "setup": [
         {
-          "label": "Simulation design",
-          "text": "Replace a configured fraction of acquired phase-encoding lines with lines from another cardiac phase, applying the same corruption across coils. Report the realized replacement count, seed and ACS-preservation policy. This surrogate does not model a full ECG acquisition."
+          "label": "Evaluation dataset",
+          "text": "In-house cardiac cine (short-axis)."
         }
       ],
-      "quantitative": [],
-      "qualitative": [],
+      "mistriggering_levels": [
+        { "fraction": 0.0, "label": "No added motion" },
+        { "fraction": 0.1, "label": "Low" },
+        { "fraction": 0.2, "label": "Moderate" },
+        { "fraction": 0.3, "label": "High" }
+      ],
+      "quantitative": [{ "type": "mistriggering", "source": "mistriggering-v1" }],
+      "qualitative": [
+        {
+          "id": "mistriggering-cine-comparison",
+          "title": "Cine comparison by mistriggering fraction",
+          "comparisonTitle": "Cardiac cine comparison",
+          "samplingLabel": "kt-uniform, nominal R = 8",
+          "layout": "matrix",
+          "playback": { "width": 156, "height": 192, "frames": 25, "frameMs": 120 },
+          "reference": {
+            "role": "reference",
+            "label": "Reference",
+            "alt": "Reference short-axis cardiac cine for the Mistriggering motion experiment.",
+            "src": "assets/experiments/mistriggering/reference-frames.png"
+          },
+          "conditions": [
+            {
+              "id": "fraction-0",
+              "label": "0% (No added motion)",
+              "panels": [
+                {
+                  "role": "zero-filled",
+                  "label": "Zero-filled",
+                  "alt": "Zero-filled short-axis cardiac cine with no added mistriggering.",
+                  "src": "assets/experiments/mistriggering/fraction-0/zero_filled-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "SDUM",
+                  "alt": "SDUM short-axis cardiac cine with no added mistriggering.",
+                  "src": "assets/experiments/mistriggering/fraction-0/sdum_base-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "CardioMM",
+                  "alt": "CardioMM short-axis cardiac cine with no added mistriggering.",
+                  "src": "assets/experiments/mistriggering/fraction-0/cardiomm-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "RAM",
+                  "alt": "RAM short-axis cardiac cine with no added mistriggering.",
+                  "src": "assets/experiments/mistriggering/fraction-0/ram-frames.png"
+                }
+              ]
+            },
+            {
+              "id": "fraction-10",
+              "label": "10%",
+              "panels": [
+                {
+                  "role": "zero-filled",
+                  "label": "Zero-filled",
+                  "alt": "Zero-filled short-axis cardiac cine at a mistriggering fraction of 10%.",
+                  "src": "assets/experiments/mistriggering/fraction-10/zero_filled-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "SDUM",
+                  "alt": "SDUM short-axis cardiac cine at a mistriggering fraction of 10%.",
+                  "src": "assets/experiments/mistriggering/fraction-10/sdum_base-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "CardioMM",
+                  "alt": "CardioMM short-axis cardiac cine at a mistriggering fraction of 10%.",
+                  "src": "assets/experiments/mistriggering/fraction-10/cardiomm-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "RAM",
+                  "alt": "RAM short-axis cardiac cine at a mistriggering fraction of 10%.",
+                  "src": "assets/experiments/mistriggering/fraction-10/ram-frames.png"
+                }
+              ]
+            },
+            {
+              "id": "fraction-20",
+              "label": "20%",
+              "panels": [
+                {
+                  "role": "zero-filled",
+                  "label": "Zero-filled",
+                  "alt": "Zero-filled short-axis cardiac cine at a mistriggering fraction of 20%.",
+                  "src": "assets/experiments/mistriggering/fraction-20/zero_filled-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "SDUM",
+                  "alt": "SDUM short-axis cardiac cine at a mistriggering fraction of 20%.",
+                  "src": "assets/experiments/mistriggering/fraction-20/sdum_base-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "CardioMM",
+                  "alt": "CardioMM short-axis cardiac cine at a mistriggering fraction of 20%.",
+                  "src": "assets/experiments/mistriggering/fraction-20/cardiomm-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "RAM",
+                  "alt": "RAM short-axis cardiac cine at a mistriggering fraction of 20%.",
+                  "src": "assets/experiments/mistriggering/fraction-20/ram-frames.png"
+                }
+              ]
+            },
+            {
+              "id": "fraction-30",
+              "label": "30%",
+              "panels": [
+                {
+                  "role": "zero-filled",
+                  "label": "Zero-filled",
+                  "alt": "Zero-filled short-axis cardiac cine at a mistriggering fraction of 30%.",
+                  "src": "assets/experiments/mistriggering/fraction-30/zero_filled-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "SDUM",
+                  "alt": "SDUM short-axis cardiac cine at a mistriggering fraction of 30%.",
+                  "src": "assets/experiments/mistriggering/fraction-30/sdum_base-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "CardioMM",
+                  "alt": "CardioMM short-axis cardiac cine at a mistriggering fraction of 30%.",
+                  "src": "assets/experiments/mistriggering/fraction-30/cardiomm-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "RAM",
+                  "alt": "RAM short-axis cardiac cine at a mistriggering fraction of 30%.",
+                  "src": "assets/experiments/mistriggering/fraction-30/ram-frames.png"
+                }
+              ]
+            }
+          ]
+        }
+      ],
       "illustrations": [],
-      "sources": [],
+      "sources": ["mistriggering-v1"],
       "group": "Motion"
     },
     {
       "id": "respiratory",
       "name": "Respiratory motion",
       "dimension": "acquisition",
-      "status": "planned",
+      "status": "published",
       "description": "Evaluate sensitivity to respiratory-like inconsistencies with a controlled k-space translation surrogate.",
+      "objective": "Evaluate model robustness to k-space inconsistencies induced by respiratory motion during cardiac cine MRI acquisition.",
       "setup": [
+        { "label": "Sampling pattern", "text": "k-t uniform." },
+        { "label": "Acceleration factor", "text": "Nominal R = 8." },
+        { "label": "Evaluation dataset", "text": "In-house cardiac cine (short-axis), 65 patients." }
+      ],
+      "respiratory_levels": [
+        { "amplitude_px": 0, "label": "No added motion" },
+        { "amplitude_px": 2, "label": "Smaller displacement" },
+        { "amplitude_px": 5, "label": "Intermediate displacement" },
+        { "amplitude_px": 10, "label": "Larger displacement" }
+      ],
+      "quantitative": [{ "type": "respiratory", "source": "respiratory-v1" }],
+      "qualitative": [
         {
-          "label": "Simulation design",
-          "text": "Apply line-dependent k-space phase ramps for sinusoidal in-plane translation along canonical X, indexed by Ky line order. Record amplitude, cycles, phase and ACS preservation. The surrogate does not model nonrigid motion, through-plane displacement or scanner timing."
+          "id": "respiratory-cine-comparison",
+          "title": "Cine comparison by respiratory amplitude",
+          "comparisonTitle": "Cardiac cine comparison",
+          "samplingLabel": "kt-uniform, nominal R = 8",
+          "layout": "matrix",
+          "playback": { "width": 156, "height": 192, "frames": 25, "frameMs": 120 },
+          "reference": {
+            "role": "reference",
+            "label": "Reference",
+            "alt": "Reference short-axis cardiac cine for the Respiratory motion experiment.",
+            "src": "assets/experiments/mistriggering/reference-frames.png"
+          },
+          "conditions": [
+            {
+              "id": "amplitude-0px",
+              "label": "0 px (No added motion)",
+              "panels": [
+                {
+                  "role": "zero-filled",
+                  "label": "Zero-filled",
+                  "alt": "Zero-filled short-axis cardiac cine with no added respiratory motion.",
+                  "src": "assets/experiments/mistriggering/fraction-0/zero_filled-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "SDUM",
+                  "alt": "SDUM short-axis cardiac cine with no added respiratory motion.",
+                  "src": "assets/experiments/mistriggering/fraction-0/sdum_base-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "CardioMM",
+                  "alt": "CardioMM short-axis cardiac cine with no added respiratory motion.",
+                  "src": "assets/experiments/mistriggering/fraction-0/cardiomm-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "RAM",
+                  "alt": "RAM short-axis cardiac cine with no added respiratory motion.",
+                  "src": "assets/experiments/mistriggering/fraction-0/ram-frames.png"
+                }
+              ]
+            },
+            {
+              "id": "amplitude-2px",
+              "label": "2 px",
+              "panels": [
+                {
+                  "role": "zero-filled",
+                  "label": "Zero-filled",
+                  "alt": "Zero-filled short-axis cardiac cine at a respiratory motion amplitude of 2 px.",
+                  "src": "assets/experiments/respiratory/amplitude-2px/zero_filled-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "SDUM",
+                  "alt": "SDUM short-axis cardiac cine at a respiratory motion amplitude of 2 px.",
+                  "src": "assets/experiments/respiratory/amplitude-2px/sdum_base-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "CardioMM",
+                  "alt": "CardioMM short-axis cardiac cine at a respiratory motion amplitude of 2 px.",
+                  "src": "assets/experiments/respiratory/amplitude-2px/cardiomm-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "RAM",
+                  "alt": "RAM short-axis cardiac cine at a respiratory motion amplitude of 2 px.",
+                  "src": "assets/experiments/respiratory/amplitude-2px/ram-frames.png"
+                }
+              ]
+            },
+            {
+              "id": "amplitude-5px",
+              "label": "5 px",
+              "panels": [
+                {
+                  "role": "zero-filled",
+                  "label": "Zero-filled",
+                  "alt": "Zero-filled short-axis cardiac cine at a respiratory motion amplitude of 5 px.",
+                  "src": "assets/experiments/respiratory/amplitude-5px/zero_filled-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "SDUM",
+                  "alt": "SDUM short-axis cardiac cine at a respiratory motion amplitude of 5 px.",
+                  "src": "assets/experiments/respiratory/amplitude-5px/sdum_base-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "CardioMM",
+                  "alt": "CardioMM short-axis cardiac cine at a respiratory motion amplitude of 5 px.",
+                  "src": "assets/experiments/respiratory/amplitude-5px/cardiomm-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "RAM",
+                  "alt": "RAM short-axis cardiac cine at a respiratory motion amplitude of 5 px.",
+                  "src": "assets/experiments/respiratory/amplitude-5px/ram-frames.png"
+                }
+              ]
+            },
+            {
+              "id": "amplitude-10px",
+              "label": "10 px",
+              "panels": [
+                {
+                  "role": "zero-filled",
+                  "label": "Zero-filled",
+                  "alt": "Zero-filled short-axis cardiac cine at a respiratory motion amplitude of 10 px.",
+                  "src": "assets/experiments/respiratory/amplitude-10px/zero_filled-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "SDUM",
+                  "alt": "SDUM short-axis cardiac cine at a respiratory motion amplitude of 10 px.",
+                  "src": "assets/experiments/respiratory/amplitude-10px/sdum_base-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "CardioMM",
+                  "alt": "CardioMM short-axis cardiac cine at a respiratory motion amplitude of 10 px.",
+                  "src": "assets/experiments/respiratory/amplitude-10px/cardiomm-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "RAM",
+                  "alt": "RAM short-axis cardiac cine at a respiratory motion amplitude of 10 px.",
+                  "src": "assets/experiments/respiratory/amplitude-10px/ram-frames.png"
+                }
+              ]
+            }
+          ]
         }
       ],
-      "quantitative": [],
-      "qualitative": [],
       "illustrations": [],
-      "sources": [],
+      "sources": ["respiratory-v1"],
       "group": "Motion"
     },
     {
       "id": "scaling",
       "name": "Global scaling",
       "dimension": "representation",
-      "status": "planned",
+      "status": "published",
       "description": "Evaluate sensitivity to the global intensity range of the input measurement.",
+      "objective": "Evaluate model sensitivity to variations in the numerical scale of input k-space data.",
       "setup": [
         {
-          "label": "Simulation design",
-          "text": "Apply positive global factors to the input measurement while keeping the physical mask, reference and external sensitivity maps fixed. Retain model-specific normalization and raw output units. Report raw-amplitude diagnostics and scale ratios alongside scale-invariant structural quality."
+          "label": "Scaling factors",
+          "text": "MRBench supports user-defined scaling factors. The current evaluation uses α = 0.01, 0.1, 1, 10, and 100. The α = 1 setting represents the original signal scale."
+        },
+        { "label": "Sampling pattern", "text": "k-t uniform." },
+        { "label": "Acceleration factor", "text": "Nominal R = 8." },
+        { "label": "Evaluation dataset", "text": "In-house cardiac cine (short-axis)." }
+      ],
+      "additional_experiment": {
+        "intro": "An additional experiment investigates the scaling sensitivity of RAM on fastMRI brain data. The original multi-coil data are converted into single-coil data using virtual coil combination (VCC), following the general preprocessing strategy used for RAM training.",
+        "setup": [
+          { "label": "Scaling factors", "text": "α = 1 and α = 200." },
+          { "label": "Evaluated model", "text": "RAM." },
+          { "label": "Coil setting", "text": "Single-coil data derived through VCC." },
+          { "label": "Evaluation dataset", "text": "fastMRI brain." }
+        ]
+      },
+      "quantitative": [],
+      "qualitative": [
+        {
+          "id": "scaling-cine-comparison",
+          "title": "In-house cardiac cine",
+          "comparisonTitle": "Cardiac cine comparison",
+          "samplingLabel": "kt-uniform, nominal R = 8",
+          "standalone": true,
+          "layout": "matrix",
+          "playback": { "width": 174, "height": 192, "frames": 25, "frameMs": 120 },
+          "sharedPanels": [
+            {
+              "role": "reference",
+              "label": "Reference",
+              "alt": "Reference short-axis cardiac cine for the global scaling experiment.",
+              "src": "assets/experiments/scaling/reference-frames.png"
+            },
+            {
+              "role": "zero-filled",
+              "label": "Zero-filled",
+              "alt": "Shared zero-filled short-axis cardiac cine for the global scaling experiment.",
+              "src": "assets/experiments/scaling/zero_filled-frames.png"
+            }
+          ],
+          "conditions": [
+            {
+              "id": "scale-0p01",
+              "label": "α = 0.01",
+              "panels": [
+                {
+                  "role": "reconstruction",
+                  "label": "SDUM",
+                  "alt": "SDUM short-axis cardiac cine at a scaling factor of 0.01.",
+                  "src": "assets/experiments/scaling/scale-0p01/sdum_base-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "CardioMM",
+                  "alt": "CardioMM short-axis cardiac cine at a scaling factor of 0.01.",
+                  "src": "assets/experiments/scaling/scale-0p01/cardiomm-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "RAM",
+                  "alt": "RAM short-axis cardiac cine at a scaling factor of 0.01.",
+                  "src": "assets/experiments/scaling/scale-0p01/ram-frames.png"
+                }
+              ]
+            },
+            {
+              "id": "scale-0p1",
+              "label": "α = 0.1",
+              "panels": [
+                {
+                  "role": "reconstruction",
+                  "label": "SDUM",
+                  "alt": "SDUM short-axis cardiac cine at a scaling factor of 0.1.",
+                  "src": "assets/experiments/scaling/scale-0p1/sdum_base-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "CardioMM",
+                  "alt": "CardioMM short-axis cardiac cine at a scaling factor of 0.1.",
+                  "src": "assets/experiments/scaling/scale-0p1/cardiomm-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "RAM",
+                  "alt": "RAM short-axis cardiac cine at a scaling factor of 0.1.",
+                  "src": "assets/experiments/scaling/scale-0p1/ram-frames.png"
+                }
+              ]
+            },
+            {
+              "id": "scale-1",
+              "label": "α = 1",
+              "panels": [
+                {
+                  "role": "reconstruction",
+                  "label": "SDUM",
+                  "alt": "SDUM short-axis cardiac cine at a scaling factor of 1.",
+                  "src": "assets/experiments/scaling/scale-1/sdum_base-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "CardioMM",
+                  "alt": "CardioMM short-axis cardiac cine at a scaling factor of 1.",
+                  "src": "assets/experiments/scaling/scale-1/cardiomm-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "RAM",
+                  "alt": "RAM short-axis cardiac cine at a scaling factor of 1.",
+                  "src": "assets/experiments/scaling/scale-1/ram-frames.png"
+                }
+              ]
+            },
+            {
+              "id": "scale-10",
+              "label": "α = 10",
+              "panels": [
+                {
+                  "role": "reconstruction",
+                  "label": "SDUM",
+                  "alt": "SDUM short-axis cardiac cine at a scaling factor of 10.",
+                  "src": "assets/experiments/scaling/scale-10/sdum_base-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "CardioMM",
+                  "alt": "CardioMM short-axis cardiac cine at a scaling factor of 10.",
+                  "src": "assets/experiments/scaling/scale-10/cardiomm-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "RAM",
+                  "alt": "RAM short-axis cardiac cine at a scaling factor of 10.",
+                  "src": "assets/experiments/scaling/scale-10/ram-frames.png"
+                }
+              ]
+            },
+            {
+              "id": "scale-100",
+              "label": "α = 100",
+              "panels": [
+                {
+                  "role": "reconstruction",
+                  "label": "SDUM",
+                  "alt": "SDUM short-axis cardiac cine at a scaling factor of 100.",
+                  "src": "assets/experiments/scaling/scale-100/sdum_base-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "CardioMM",
+                  "alt": "CardioMM short-axis cardiac cine at a scaling factor of 100.",
+                  "src": "assets/experiments/scaling/scale-100/cardiomm-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "RAM",
+                  "alt": "RAM short-axis cardiac cine at a scaling factor of 100.",
+                  "src": "assets/experiments/scaling/scale-100/ram-frames.png"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "scaling-fastmri-comparison",
+          "title": "Additional experiment on fastMRI",
+          "standalone": true,
+          "conditions": [
+            {
+              "id": "ram-brain-scaling",
+              "label": "fastMRI brain",
+              "panels": [
+                {
+                  "role": "reconstruction",
+                  "label": "RAM",
+                  "alt": "RAM reconstructions of fastMRI brain data at scaling factors α = 1 and α = 200.",
+                  "src": "assets/experiments/scaling/result_fastMRI_ram_scaling.png"
+                }
+              ]
+            }
+          ]
         }
       ],
-      "quantitative": [],
-      "qualitative": [],
       "illustrations": [],
       "sources": []
     },
@@ -1303,33 +1818,848 @@
       "id": "synthetic-kspace",
       "name": "Magnitude-derived synthetic k-space",
       "dimension": "representation",
-      "status": "planned",
+      "status": "published",
       "description": "Evaluate robustness to altered signal representation when the reference object's phase is removed.",
+      "objective": "Evaluate model sensitivity to differences between originally acquired k-space and magnitude-derived synthetic k-space.",
       "setup": [
+        { "label": "Input data", "text": "Original acquired k-space and magnitude-derived synthetic k-space." },
+        { "label": "Sampling pattern", "text": "k-t uniform, k-t Gaussian, k-t radial (pseudo)" },
+        { "label": "Acceleration factors", "text": "Nominal R = 8, 16, and 24." },
+        { "label": "Evaluation dataset", "text": "In-house cardiac cine (short-axis), 65 patients." }
+      ],
+      "quantitative": [{ "type": "representation", "source": "magnitude-v1", "baseline": "main-v1" }],
+      "qualitative": [
         {
-          "label": "Simulation design",
-          "text": "Construct fft2c(complex sensitivity maps × abs(complex reference)), then apply the selected physical mask. Object phase is removed while sensitivity-map phase remains. Compare with the magnitude reference and label the input explicitly as synthetic."
+          "id": "magnitude-cine-comparison",
+          "title": "Cardiac cine comparison",
+          "layout": "paired",
+          "followFilters": true,
+          "unavailableMessage": "Coming soon",
+          "playback": { "width": 156, "height": 192, "frames": 25, "frameMs": 120 },
+          "conditions": [
+            {
+              "id": "kt-uniform-r8",
+              "label": "kt-uniform, nominal R = 8",
+              "sampling": "kt_uniform|cardiomm",
+              "acceleration": 8,
+              "panels": [
+                {
+                  "role": "reconstruction",
+                  "label": "Original k-space",
+                  "model": "SDUM",
+                  "variant": "base",
+                  "alt": "SDUM short-axis cardiac cine reconstructed from original k-space at nominal R = 8.",
+                  "src": "assets/experiments/acceleration/kt-uniform/r8/sdum_base-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "Magnitude-derived k-space",
+                  "model": "SDUM",
+                  "variant": "base",
+                  "alt": "SDUM short-axis cardiac cine reconstructed from magnitude-derived k-space at nominal R = 8.",
+                  "src": "assets/experiments/magnitude/kt-uniform/r8/sdum_base-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "Original k-space",
+                  "model": "CardioMM",
+                  "alt": "CardioMM short-axis cardiac cine reconstructed from original k-space at nominal R = 8.",
+                  "src": "assets/experiments/acceleration/kt-uniform/r8/cardiomm-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "Magnitude-derived k-space",
+                  "model": "CardioMM",
+                  "alt": "CardioMM short-axis cardiac cine reconstructed from magnitude-derived k-space at nominal R = 8.",
+                  "src": "assets/experiments/magnitude/kt-uniform/r8/cardiomm-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "Original k-space",
+                  "model": "RAM",
+                  "alt": "RAM short-axis cardiac cine reconstructed from original k-space at nominal R = 8.",
+                  "src": "assets/experiments/acceleration/kt-uniform/r8/ram-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "Magnitude-derived k-space",
+                  "model": "RAM",
+                  "alt": "RAM short-axis cardiac cine reconstructed from magnitude-derived k-space at nominal R = 8.",
+                  "src": "assets/experiments/magnitude/kt-uniform/r8/ram-frames.png"
+                }
+              ]
+            },
+            {
+              "id": "kt-uniform-r16",
+              "label": "kt-uniform, nominal R = 16",
+              "sampling": "kt_uniform|cardiomm",
+              "acceleration": 16,
+              "panels": [
+                {
+                  "role": "reconstruction",
+                  "label": "Original k-space",
+                  "model": "SDUM",
+                  "variant": "base",
+                  "alt": "SDUM short-axis cardiac cine reconstructed from original k-space at nominal R = 16.",
+                  "src": "assets/experiments/acceleration/kt-uniform/r16/sdum_base-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "Magnitude-derived k-space",
+                  "model": "SDUM",
+                  "variant": "base",
+                  "alt": "SDUM short-axis cardiac cine reconstructed from magnitude-derived k-space at nominal R = 16.",
+                  "src": "assets/experiments/magnitude/kt-uniform/r16/sdum_base-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "Original k-space",
+                  "model": "CardioMM",
+                  "alt": "CardioMM short-axis cardiac cine reconstructed from original k-space at nominal R = 16.",
+                  "src": "assets/experiments/acceleration/kt-uniform/r16/cardiomm-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "Magnitude-derived k-space",
+                  "model": "CardioMM",
+                  "alt": "CardioMM short-axis cardiac cine reconstructed from magnitude-derived k-space at nominal R = 16.",
+                  "src": "assets/experiments/magnitude/kt-uniform/r16/cardiomm-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "Original k-space",
+                  "model": "RAM",
+                  "alt": "RAM short-axis cardiac cine reconstructed from original k-space at nominal R = 16.",
+                  "src": "assets/experiments/acceleration/kt-uniform/r16/ram-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "Magnitude-derived k-space",
+                  "model": "RAM",
+                  "alt": "RAM short-axis cardiac cine reconstructed from magnitude-derived k-space at nominal R = 16.",
+                  "src": "assets/experiments/magnitude/kt-uniform/r16/ram-frames.png"
+                }
+              ]
+            },
+            {
+              "id": "kt-uniform-r24",
+              "label": "kt-uniform, nominal R = 24",
+              "sampling": "kt_uniform|cardiomm",
+              "acceleration": 24,
+              "panels": [
+                {
+                  "role": "reconstruction",
+                  "label": "Original k-space",
+                  "model": "SDUM",
+                  "variant": "base",
+                  "alt": "SDUM short-axis cardiac cine reconstructed from original k-space at nominal R = 24.",
+                  "src": "assets/experiments/acceleration/kt-uniform/r24/sdum_base-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "Magnitude-derived k-space",
+                  "model": "SDUM",
+                  "variant": "base",
+                  "alt": "SDUM short-axis cardiac cine reconstructed from magnitude-derived k-space at nominal R = 24.",
+                  "src": "assets/experiments/magnitude/kt-uniform/r24/sdum_base-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "Original k-space",
+                  "model": "CardioMM",
+                  "alt": "CardioMM short-axis cardiac cine reconstructed from original k-space at nominal R = 24.",
+                  "src": "assets/experiments/acceleration/kt-uniform/r24/cardiomm-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "Magnitude-derived k-space",
+                  "model": "CardioMM",
+                  "alt": "CardioMM short-axis cardiac cine reconstructed from magnitude-derived k-space at nominal R = 24.",
+                  "src": "assets/experiments/magnitude/kt-uniform/r24/cardiomm-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "Original k-space",
+                  "model": "RAM",
+                  "alt": "RAM short-axis cardiac cine reconstructed from original k-space at nominal R = 24.",
+                  "src": "assets/experiments/acceleration/kt-uniform/r24/ram-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "Magnitude-derived k-space",
+                  "model": "RAM",
+                  "alt": "RAM short-axis cardiac cine reconstructed from magnitude-derived k-space at nominal R = 24.",
+                  "src": "assets/experiments/magnitude/kt-uniform/r24/ram-frames.png"
+                }
+              ]
+            },
+            {
+              "id": "kt-gaussian-r8",
+              "label": "kt-Gaussian, nominal R = 8",
+              "sampling": "kt_gaussian|cardiomm",
+              "acceleration": 8,
+              "panels": [
+                {
+                  "role": "reconstruction",
+                  "label": "Original k-space",
+                  "model": "SDUM",
+                  "variant": "base",
+                  "alt": "SDUM short-axis cardiac cine reconstructed from original k-space at nominal R = 8.",
+                  "src": "assets/experiments/acceleration/kt-gaussian/r8/sdum_base-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "Magnitude-derived k-space",
+                  "model": "SDUM",
+                  "variant": "base",
+                  "alt": "SDUM short-axis cardiac cine reconstructed from magnitude-derived k-space at nominal R = 8.",
+                  "src": "assets/experiments/magnitude/kt-gaussian/r8/sdum_base-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "Original k-space",
+                  "model": "CardioMM",
+                  "alt": "CardioMM short-axis cardiac cine reconstructed from original k-space at nominal R = 8.",
+                  "src": "assets/experiments/acceleration/kt-gaussian/r8/cardiomm-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "Magnitude-derived k-space",
+                  "model": "CardioMM",
+                  "alt": "CardioMM short-axis cardiac cine reconstructed from magnitude-derived k-space at nominal R = 8.",
+                  "src": "assets/experiments/magnitude/kt-gaussian/r8/cardiomm-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "Original k-space",
+                  "model": "RAM",
+                  "alt": "RAM short-axis cardiac cine reconstructed from original k-space at nominal R = 8.",
+                  "src": "assets/experiments/acceleration/kt-gaussian/r8/ram-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "Magnitude-derived k-space",
+                  "model": "RAM",
+                  "alt": "RAM short-axis cardiac cine reconstructed from magnitude-derived k-space at nominal R = 8.",
+                  "src": "assets/experiments/magnitude/kt-gaussian/r8/ram-frames.png"
+                }
+              ]
+            },
+            {
+              "id": "kt-gaussian-r16",
+              "label": "kt-Gaussian, nominal R = 16",
+              "sampling": "kt_gaussian|cardiomm",
+              "acceleration": 16,
+              "panels": [
+                {
+                  "role": "reconstruction",
+                  "label": "Original k-space",
+                  "model": "SDUM",
+                  "variant": "base",
+                  "alt": "SDUM short-axis cardiac cine reconstructed from original k-space at nominal R = 16.",
+                  "src": "assets/experiments/acceleration/kt-gaussian/r16/sdum_base-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "Magnitude-derived k-space",
+                  "model": "SDUM",
+                  "variant": "base",
+                  "alt": "SDUM short-axis cardiac cine reconstructed from magnitude-derived k-space at nominal R = 16.",
+                  "src": "assets/experiments/magnitude/kt-gaussian/r16/sdum_base-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "Original k-space",
+                  "model": "CardioMM",
+                  "alt": "CardioMM short-axis cardiac cine reconstructed from original k-space at nominal R = 16.",
+                  "src": "assets/experiments/acceleration/kt-gaussian/r16/cardiomm-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "Magnitude-derived k-space",
+                  "model": "CardioMM",
+                  "alt": "CardioMM short-axis cardiac cine reconstructed from magnitude-derived k-space at nominal R = 16.",
+                  "src": "assets/experiments/magnitude/kt-gaussian/r16/cardiomm-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "Original k-space",
+                  "model": "RAM",
+                  "alt": "RAM short-axis cardiac cine reconstructed from original k-space at nominal R = 16.",
+                  "src": "assets/experiments/acceleration/kt-gaussian/r16/ram-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "Magnitude-derived k-space",
+                  "model": "RAM",
+                  "alt": "RAM short-axis cardiac cine reconstructed from magnitude-derived k-space at nominal R = 16.",
+                  "src": "assets/experiments/magnitude/kt-gaussian/r16/ram-frames.png"
+                }
+              ]
+            },
+            {
+              "id": "kt-gaussian-r24",
+              "label": "kt-Gaussian, nominal R = 24",
+              "sampling": "kt_gaussian|cardiomm",
+              "acceleration": 24,
+              "panels": [
+                {
+                  "role": "reconstruction",
+                  "label": "Original k-space",
+                  "model": "SDUM",
+                  "variant": "base",
+                  "alt": "SDUM short-axis cardiac cine reconstructed from original k-space at nominal R = 24.",
+                  "src": "assets/experiments/acceleration/kt-gaussian/r24/sdum_base-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "Magnitude-derived k-space",
+                  "model": "SDUM",
+                  "variant": "base",
+                  "alt": "SDUM short-axis cardiac cine reconstructed from magnitude-derived k-space at nominal R = 24.",
+                  "src": "assets/experiments/magnitude/kt-gaussian/r24/sdum_base-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "Original k-space",
+                  "model": "CardioMM",
+                  "alt": "CardioMM short-axis cardiac cine reconstructed from original k-space at nominal R = 24.",
+                  "src": "assets/experiments/acceleration/kt-gaussian/r24/cardiomm-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "Magnitude-derived k-space",
+                  "model": "CardioMM",
+                  "alt": "CardioMM short-axis cardiac cine reconstructed from magnitude-derived k-space at nominal R = 24.",
+                  "src": "assets/experiments/magnitude/kt-gaussian/r24/cardiomm-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "Original k-space",
+                  "model": "RAM",
+                  "alt": "RAM short-axis cardiac cine reconstructed from original k-space at nominal R = 24.",
+                  "src": "assets/experiments/acceleration/kt-gaussian/r24/ram-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "Magnitude-derived k-space",
+                  "model": "RAM",
+                  "alt": "RAM short-axis cardiac cine reconstructed from magnitude-derived k-space at nominal R = 24.",
+                  "src": "assets/experiments/magnitude/kt-gaussian/r24/ram-frames.png"
+                }
+              ]
+            },
+            {
+              "id": "kt-radial-r8",
+              "label": "kt-radial (pseudo), nominal R = 8",
+              "sampling": "kt_radial|cardiomm",
+              "acceleration": 8,
+              "panels": [
+                {
+                  "role": "reconstruction",
+                  "label": "Original k-space",
+                  "model": "SDUM",
+                  "variant": "base",
+                  "alt": "SDUM short-axis cardiac cine reconstructed from original k-space at nominal R = 8.",
+                  "src": "assets/experiments/acceleration/kt-radial/r8/sdum_base-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "Magnitude-derived k-space",
+                  "model": "SDUM",
+                  "variant": "base",
+                  "alt": "SDUM short-axis cardiac cine reconstructed from magnitude-derived k-space at nominal R = 8.",
+                  "src": "assets/experiments/magnitude/kt-radial/r8/sdum_base-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "Original k-space",
+                  "model": "CardioMM",
+                  "alt": "CardioMM short-axis cardiac cine reconstructed from original k-space at nominal R = 8.",
+                  "src": "assets/experiments/acceleration/kt-radial/r8/cardiomm-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "Magnitude-derived k-space",
+                  "model": "CardioMM",
+                  "alt": "CardioMM short-axis cardiac cine reconstructed from magnitude-derived k-space at nominal R = 8.",
+                  "src": "assets/experiments/magnitude/kt-radial/r8/cardiomm-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "Original k-space",
+                  "model": "RAM",
+                  "alt": "RAM short-axis cardiac cine reconstructed from original k-space at nominal R = 8.",
+                  "src": "assets/experiments/acceleration/kt-radial/r8/ram-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "Magnitude-derived k-space",
+                  "model": "RAM",
+                  "alt": "RAM short-axis cardiac cine reconstructed from magnitude-derived k-space at nominal R = 8.",
+                  "src": "assets/experiments/magnitude/kt-radial/r8/ram-frames.png"
+                }
+              ]
+            },
+            {
+              "id": "kt-radial-r16",
+              "label": "kt-radial (pseudo), nominal R = 16",
+              "sampling": "kt_radial|cardiomm",
+              "acceleration": 16,
+              "panels": [
+                {
+                  "role": "reconstruction",
+                  "label": "Original k-space",
+                  "model": "SDUM",
+                  "variant": "base",
+                  "alt": "SDUM short-axis cardiac cine reconstructed from original k-space at nominal R = 16.",
+                  "src": "assets/experiments/acceleration/kt-radial/r16/sdum_base-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "Magnitude-derived k-space",
+                  "model": "SDUM",
+                  "variant": "base",
+                  "alt": "SDUM short-axis cardiac cine reconstructed from magnitude-derived k-space at nominal R = 16.",
+                  "src": "assets/experiments/magnitude/kt-radial/r16/sdum_base-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "Original k-space",
+                  "model": "CardioMM",
+                  "alt": "CardioMM short-axis cardiac cine reconstructed from original k-space at nominal R = 16.",
+                  "src": "assets/experiments/acceleration/kt-radial/r16/cardiomm-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "Magnitude-derived k-space",
+                  "model": "CardioMM",
+                  "alt": "CardioMM short-axis cardiac cine reconstructed from magnitude-derived k-space at nominal R = 16.",
+                  "src": "assets/experiments/magnitude/kt-radial/r16/cardiomm-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "Original k-space",
+                  "model": "RAM",
+                  "alt": "RAM short-axis cardiac cine reconstructed from original k-space at nominal R = 16.",
+                  "src": "assets/experiments/acceleration/kt-radial/r16/ram-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "Magnitude-derived k-space",
+                  "model": "RAM",
+                  "alt": "RAM short-axis cardiac cine reconstructed from magnitude-derived k-space at nominal R = 16.",
+                  "src": "assets/experiments/magnitude/kt-radial/r16/ram-frames.png"
+                }
+              ]
+            },
+            {
+              "id": "kt-radial-r24",
+              "label": "kt-radial (pseudo), nominal R = 24",
+              "sampling": "kt_radial|cardiomm",
+              "acceleration": 24,
+              "panels": [
+                {
+                  "role": "reconstruction",
+                  "label": "Original k-space",
+                  "model": "SDUM",
+                  "variant": "base",
+                  "alt": "SDUM short-axis cardiac cine reconstructed from original k-space at nominal R = 24.",
+                  "src": "assets/experiments/acceleration/kt-radial/r24/sdum_base-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "Magnitude-derived k-space",
+                  "model": "SDUM",
+                  "variant": "base",
+                  "alt": "SDUM short-axis cardiac cine reconstructed from magnitude-derived k-space at nominal R = 24.",
+                  "src": "assets/experiments/magnitude/kt-radial/r24/sdum_base-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "Original k-space",
+                  "model": "CardioMM",
+                  "alt": "CardioMM short-axis cardiac cine reconstructed from original k-space at nominal R = 24.",
+                  "src": "assets/experiments/acceleration/kt-radial/r24/cardiomm-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "Magnitude-derived k-space",
+                  "model": "CardioMM",
+                  "alt": "CardioMM short-axis cardiac cine reconstructed from magnitude-derived k-space at nominal R = 24.",
+                  "src": "assets/experiments/magnitude/kt-radial/r24/cardiomm-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "Original k-space",
+                  "model": "RAM",
+                  "alt": "RAM short-axis cardiac cine reconstructed from original k-space at nominal R = 24.",
+                  "src": "assets/experiments/acceleration/kt-radial/r24/ram-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "Magnitude-derived k-space",
+                  "model": "RAM",
+                  "alt": "RAM short-axis cardiac cine reconstructed from magnitude-derived k-space at nominal R = 24.",
+                  "src": "assets/experiments/magnitude/kt-radial/r24/ram-frames.png"
+                }
+              ]
+            }
+          ]
         }
       ],
-      "quantitative": [],
-      "qualitative": [],
       "illustrations": [],
-      "sources": []
+      "sources": ["magnitude-v1", "main-v1"]
     },
     {
       "id": "dataset-shift",
       "name": "Dataset shift",
       "dimension": "domain",
-      "status": "planned",
+      "status": "published",
       "description": "Evaluate generalization across datasets, anatomy and acquisition domains.",
+      "objective": "Evaluate model generalization across different data sources, cardiac views, and imaging anatomies.",
       "setup": [
         {
-          "label": "Planned comparison",
-          "text": "Future CMRxRecon and fastMRI brain/knee evaluations will state dataset selection, training overlap, reference construction, preprocessing and static/cine geometry separately. Cohorts and metric protocols will remain distinct from the in-house cardiac study."
-        }
+          "label": "Sampling patterns",
+          "text": "k-t uniform for dynamic cardiac cine MRI. Cartesian uniform for static brain and knee MRI."
+        },
+        { "label": "Acceleration factor", "text": "Nominal R = 8." },
+        { "label": "Coil setting", "text": "Multi-coil MRI data." },
+        { "label": "Model adaptation", "text": "All models are evaluated using pretrained weights without additional training or fine-tuning." }
       ],
       "quantitative": [],
-      "qualitative": [],
+      "qualitative": [
+        {
+          "id": "inhouse-sax",
+          "title": "In-house cardiac cine (short-axis)",
+          "layout": "matrix",
+          "samplingLabel": "kt-uniform, nominal R = 8",
+          "playback": {
+            "width": 156,
+            "height": 192,
+            "frames": 25,
+            "frameMs": 120
+          },
+          "conditions": [
+            {
+              "id": "sax",
+              "label": "SAX",
+              "netAcceleration": 4.25,
+              "panels": [
+                {
+                  "role": "reference",
+                  "label": "Reference",
+                  "alt": "Reference for the in-house short-axis cardiac cine.",
+                  "src": "assets/experiments/dataset-shift/inhouse-sax/reference-frames.png"
+                },
+                {
+                  "role": "zero-filled",
+                  "label": "Zero-filled",
+                  "alt": "Zero-filled for the in-house short-axis cardiac cine.",
+                  "src": "assets/experiments/dataset-shift/inhouse-sax/zero-filled-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "SDUM",
+                  "model": "SDUM",
+                  "alt": "SDUM for the in-house short-axis cardiac cine.",
+                  "src": "assets/experiments/dataset-shift/inhouse-sax/sdum-base-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "CardioMM",
+                  "model": "CardioMM",
+                  "alt": "CardioMM for the in-house short-axis cardiac cine.",
+                  "src": "assets/experiments/dataset-shift/inhouse-sax/cardiomm-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "RAM",
+                  "model": "RAM",
+                  "alt": "RAM for the in-house short-axis cardiac cine.",
+                  "src": "assets/experiments/dataset-shift/inhouse-sax/ram-frames.png"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "cmrxrecon-sax",
+          "title": "CMRxRecon 2024 (short-axis)",
+          "layout": "matrix",
+          "samplingLabel": "kt-uniform, nominal R = 8",
+          "playback": {
+            "width": 100,
+            "height": 100,
+            "frames": 12,
+            "frameMs": 120
+          },
+          "conditions": [
+            {
+              "id": "sax",
+              "label": "SAX",
+              "netAcceleration": 4.71,
+              "panels": [
+                {
+                  "role": "reference",
+                  "label": "Reference",
+                  "alt": "Reference for the CMRxRecon 2024 short-axis cine.",
+                  "src": "assets/experiments/dataset-shift/cmrxrecon-sax/reference-frames.png"
+                },
+                {
+                  "role": "zero-filled",
+                  "label": "Zero-filled",
+                  "alt": "Zero-filled for the CMRxRecon 2024 short-axis cine.",
+                  "src": "assets/experiments/dataset-shift/cmrxrecon-sax/zero-filled-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "SDUM",
+                  "model": "SDUM",
+                  "alt": "SDUM for the CMRxRecon 2024 short-axis cine.",
+                  "src": "assets/experiments/dataset-shift/cmrxrecon-sax/sdum-base-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "CardioMM",
+                  "model": "CardioMM",
+                  "alt": "CardioMM for the CMRxRecon 2024 short-axis cine.",
+                  "src": "assets/experiments/dataset-shift/cmrxrecon-sax/cardiomm-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "RAM",
+                  "model": "RAM",
+                  "alt": "RAM for the CMRxRecon 2024 short-axis cine.",
+                  "src": "assets/experiments/dataset-shift/cmrxrecon-sax/ram-frames.png"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "cmrxrecon-lax",
+          "title": "CMRxRecon 2024 (long-axis)",
+          "layout": "matrix",
+          "samplingLabel": "kt-uniform, nominal R = 8",
+          "playback": {
+            "width": 100,
+            "height": 130,
+            "frames": 12,
+            "frameMs": 120
+          },
+          "conditions": [
+            {
+              "id": "2ch",
+              "label": "2CH",
+              "netAcceleration": 4.36,
+              "panels": [
+                {
+                  "role": "reference",
+                  "label": "Reference",
+                  "alt": "Reference for CMRxRecon 2024 (long-axis), 2CH cine.",
+                  "src": "assets/experiments/dataset-shift/cmrxrecon-lax/2ch/reference-frames.png"
+                },
+                {
+                  "role": "zero-filled",
+                  "label": "Zero-filled",
+                  "alt": "Zero-filled for CMRxRecon 2024 (long-axis), 2CH cine.",
+                  "src": "assets/experiments/dataset-shift/cmrxrecon-lax/2ch/zero-filled-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "SDUM",
+                  "model": "SDUM",
+                  "alt": "SDUM for CMRxRecon 2024 (long-axis), 2CH cine.",
+                  "src": "assets/experiments/dataset-shift/cmrxrecon-lax/2ch/sdum-base-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "CardioMM",
+                  "model": "CardioMM",
+                  "alt": "CardioMM for CMRxRecon 2024 (long-axis), 2CH cine.",
+                  "src": "assets/experiments/dataset-shift/cmrxrecon-lax/2ch/cardiomm-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "RAM",
+                  "model": "RAM",
+                  "alt": "RAM for CMRxRecon 2024 (long-axis), 2CH cine.",
+                  "src": "assets/experiments/dataset-shift/cmrxrecon-lax/2ch/ram-frames.png"
+                }
+              ]
+            },
+            {
+              "id": "3ch",
+              "label": "3CH",
+              "netAcceleration": 4.36,
+              "panels": [
+                {
+                  "role": "reference",
+                  "label": "Reference",
+                  "alt": "Reference for CMRxRecon 2024 (long-axis), 3CH cine.",
+                  "src": "assets/experiments/dataset-shift/cmrxrecon-lax/3ch/reference-frames.png"
+                },
+                {
+                  "role": "zero-filled",
+                  "label": "Zero-filled",
+                  "alt": "Zero-filled for CMRxRecon 2024 (long-axis), 3CH cine.",
+                  "src": "assets/experiments/dataset-shift/cmrxrecon-lax/3ch/zero-filled-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "SDUM",
+                  "model": "SDUM",
+                  "alt": "SDUM for CMRxRecon 2024 (long-axis), 3CH cine.",
+                  "src": "assets/experiments/dataset-shift/cmrxrecon-lax/3ch/sdum-base-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "CardioMM",
+                  "model": "CardioMM",
+                  "alt": "CardioMM for CMRxRecon 2024 (long-axis), 3CH cine.",
+                  "src": "assets/experiments/dataset-shift/cmrxrecon-lax/3ch/cardiomm-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "RAM",
+                  "model": "RAM",
+                  "alt": "RAM for CMRxRecon 2024 (long-axis), 3CH cine.",
+                  "src": "assets/experiments/dataset-shift/cmrxrecon-lax/3ch/ram-frames.png"
+                }
+              ]
+            },
+            {
+              "id": "4ch",
+              "label": "4CH",
+              "netAcceleration": 4.36,
+              "panels": [
+                {
+                  "role": "reference",
+                  "label": "Reference",
+                  "alt": "Reference for CMRxRecon 2024 (long-axis), 4CH cine.",
+                  "src": "assets/experiments/dataset-shift/cmrxrecon-lax/4ch/reference-frames.png"
+                },
+                {
+                  "role": "zero-filled",
+                  "label": "Zero-filled",
+                  "alt": "Zero-filled for CMRxRecon 2024 (long-axis), 4CH cine.",
+                  "src": "assets/experiments/dataset-shift/cmrxrecon-lax/4ch/zero-filled-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "SDUM",
+                  "model": "SDUM",
+                  "alt": "SDUM for CMRxRecon 2024 (long-axis), 4CH cine.",
+                  "src": "assets/experiments/dataset-shift/cmrxrecon-lax/4ch/sdum-base-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "CardioMM",
+                  "model": "CardioMM",
+                  "alt": "CardioMM for CMRxRecon 2024 (long-axis), 4CH cine.",
+                  "src": "assets/experiments/dataset-shift/cmrxrecon-lax/4ch/cardiomm-frames.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "RAM",
+                  "model": "RAM",
+                  "alt": "RAM for CMRxRecon 2024 (long-axis), 4CH cine.",
+                  "src": "assets/experiments/dataset-shift/cmrxrecon-lax/4ch/ram-frames.png"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "fastmri-static",
+          "title": "fastMRI",
+          "layout": "matrix",
+          "samplingLabel": "Cartesian uniform, nominal R = 8",
+          "conditions": [
+            {
+              "id": "knee",
+              "label": "fastMRI knee",
+              "netAcceleration": 5.25,
+              "panels": [
+                {
+                  "role": "reference",
+                  "label": "Reference",
+                  "alt": "Reference for fastMRI knee.",
+                  "src": "assets/experiments/dataset-shift/fastmri-knee/reference.png"
+                },
+                {
+                  "role": "zero-filled",
+                  "label": "Zero-filled",
+                  "alt": "Zero-filled for fastMRI knee.",
+                  "src": "assets/experiments/dataset-shift/fastmri-knee/zero-filled.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "SDUM",
+                  "model": "SDUM",
+                  "alt": "SDUM for fastMRI knee.",
+                  "src": "assets/experiments/dataset-shift/fastmri-knee/sdum-base.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "CardioMM",
+                  "model": "CardioMM",
+                  "alt": "CardioMM for fastMRI knee.",
+                  "src": "assets/experiments/dataset-shift/fastmri-knee/cardiomm.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "RAM",
+                  "model": "RAM",
+                  "alt": "RAM for fastMRI knee.",
+                  "src": "assets/experiments/dataset-shift/fastmri-knee/ram.png"
+                }
+              ]
+            },
+            {
+              "id": "brain",
+              "label": "fastMRI brain",
+              "netAcceleration": 5.25,
+              "panels": [
+                {
+                  "role": "reference",
+                  "label": "Reference",
+                  "alt": "Reference for fastMRI brain.",
+                  "src": "assets/experiments/dataset-shift/fastmri-brain/reference.png"
+                },
+                {
+                  "role": "zero-filled",
+                  "label": "Zero-filled",
+                  "alt": "Zero-filled for fastMRI brain.",
+                  "src": "assets/experiments/dataset-shift/fastmri-brain/zero-filled.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "SDUM",
+                  "model": "SDUM",
+                  "alt": "SDUM for fastMRI brain.",
+                  "src": "assets/experiments/dataset-shift/fastmri-brain/sdum-base.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "CardioMM",
+                  "model": "CardioMM",
+                  "alt": "CardioMM for fastMRI brain.",
+                  "src": "assets/experiments/dataset-shift/fastmri-brain/cardiomm.png"
+                },
+                {
+                  "role": "reconstruction",
+                  "label": "RAM",
+                  "model": "RAM",
+                  "alt": "RAM for fastMRI brain.",
+                  "src": "assets/experiments/dataset-shift/fastmri-brain/ram.png"
+                }
+              ]
+            }
+          ]
+        }
+      ],
       "illustrations": [],
       "sources": []
     }

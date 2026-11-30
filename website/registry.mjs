@@ -118,7 +118,8 @@ export function validateRegistry(registry) {
     for (const source of entry.sources)
       if (!registry.data_sources[source]) throw new Error(`Unknown data source: ${source}`);
     for (const module of entry.quantitative)
-      if (!entry.sources.includes(module.source))
+      if (!entry.sources.includes(module.source) ||
+          (module.baseline && !entry.sources.includes(module.baseline)))
         throw new Error(`Unlinked quantitative source: ${entry.id}`);
     if (!["planned", "published"].includes(entry.status))
       throw new Error(`Invalid status: ${entry.id}`);

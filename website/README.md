@@ -54,4 +54,28 @@ python tools/prepare_noise_results.py --input /path/to/noise/all_metrics_long.cs
 
 The exporter writes `website/data/noise_metrics.csv` and `website/data/noise_metrics.json`. It checks that models share the same noisy measurement at each target SNR and that the sampling mask stays fixed across SNR levels. Keep the subject map in the development workspace.
 
+## Refresh Motion results
+
+Use the combined subject-level CSV to export both Motion experiments.
+
+```text
+python tools/prepare_motion_results.py --input /path/to/motion/all_metrics_long.csv --subject-map /path/to/subject-map.json
+```
+
+The exporter writes a CSV and JSON for each Motion experiment in `website/data/`. It verifies matched cases and masks across levels and matched corrupted measurements across models within each level. The results use the supplied subject-level NRMSE, PSNR, and SSIM values. The current CSV covers mistriggering fractions of 10%, 20%, and 30% and respiratory amplitudes of 2, 5, and 10 px at four cycles. Both experiments use kt-uniform sampling, nominal R = 8, and ACS = 20.
+
+## Refresh magnitude-derived k-space results
+
+```text
+python tools/prepare_magnitude_results.py --input-dir /path/to/metrics_magnitude_sweeps/final --subject-map /path/to/subject-map.json
+```
+
+The exporter reads the three synthetic CSVs and pairs them with `main_metrics.csv` by public case ID, model, sampling pattern, and nominal R. Each pair must share the sampling mask, actual R, ACS, sampling seed, and metric protocol. The paired CSV retains the source variant labels. CardioMM uses `official_pinned_source` in the original table and `default` in the synthetic table, following the pairing in the manuscript plotting script.
+
+Each condition uses the same eligible cases across all models and both inputs. The radial source marks 6 cases at R = 8 and 7 cases at each of R = 16 and 24 invalid because their run provenance differs. The charts and CSV exclude those cases from both inputs for the affected condition.
+
+## Dataset shift media
+
+The Dataset shift collections in `data/experiments.json` define the row labels, effective acceleration and playback settings. Each cine collection has its own playback control. Convert the GIFs from `outputs/gifs/dataset_generalization` to vertical PNG frame strips, preserving frame order, dimensions and duration. The fastMRI brain and knee panels are static crops from the corresponding columns of the manuscript's `result_dataset_generalization.png` figure.
+
 See the [evaluation protocol](docs/evaluation_protocol.md), [scientific source verification](docs/protocol-verification.md) and [maintenance guide](docs/dashboard-maintenance.md) for methods and extension instructions.

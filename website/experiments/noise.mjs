@@ -1,24 +1,17 @@
 import { el } from "../dom.mjs";
 import { equation } from "../protocol.mjs";
-
-export function targetSNRs(rows) {
-  return [...new Set(rows.map((row) => row.noise_snr_db))].sort((a, b) => b - a);
-}
+import { evaluationSettings, paragraph, setupSubsection } from "./details.mjs";
 
 export const noise = Object.freeze({
   title: "Across target SNRs",
   container: "noise-comparison",
   caption: "Mean ± SD at each target SNR. Lower SNR means higher measurement noise.",
-  draw(charts, { acquisitionRows, snr, metric }) {
-    charts.comparisonLineChart({
-      container: this.container,
-      labelText: `${metric} mean and subject SD across target SNRs`,
-      axisTitle: "Target SNR (dB)",
-      ticks: targetSNRs(acquisitionRows).map((level) => ({ position: -level, label: `${level} dB` })),
-      selected: -snr,
-      rows: acquisitionRows,
-      positionOf: (row) => -row.noise_snr_db,
-    });
+  level: {
+    param: "snr",
+    label: "Target SNR",
+    axisTitle: "Target SNR (dB)",
+    format: (value) => `${value} dB`,
+    descending: true,
   },
 });
 
@@ -56,23 +49,16 @@ const STANDARD_NORMAL_DRAWS = {
   `,
 };
 
-function paragraph(...content) {
-  const node = el("p");
-  node.append(...content);
-  return node;
-}
-
 export function renderNoiseDetails(root, experiment) {
   const setup = el("section", null, {
-    class: "setup noise-setup",
+    class: "setup setup-prose noise-setup",
     "aria-labelledby": "setup-heading",
   });
   const drawEquations = el("div", null, { class: "equations" });
   drawEquations.append(equation(COMPLEX_NOISE), equation(STANDARD_NORMAL_DRAWS));
 
-  const noiseLevel = el("div", null, { class: "noise-subsection" });
-  noiseLevel.append(
-    el("h3", "Noise level"),
+  const noiseLevel = setupSubsection(
+    "Noise level",
     paragraph(
       "Given an undersampled measurement ",
       el("var", "y₀"),
@@ -92,9 +78,8 @@ export function renderNoiseDetails(root, experiment) {
 
   const expectedPower = el("var", "𝔼|nᵢ|² = σ");
   expectedPower.append(el("sub", "c"), el("sup", "2"));
-  const noiseGeneration = el("div", null, { class: "noise-subsection" });
-  noiseGeneration.append(
-    el("h3", "Noise generation and application"),
+  const noiseGeneration = setupSubsection(
+    "Noise generation and application",
     el("p", "Independent complex Gaussian noise is generated for each acquired k-space sample:"),
     drawEquations,
     paragraph(
@@ -120,33 +105,14 @@ export function renderNoiseDetails(root, experiment) {
     noiseGeneration,
   );
 
-  const evaluation = el("section", null, {
-    class: "setup noise-evaluation",
-    "aria-labelledby": "noise-evaluation-heading",
-  });
-  const levels = el("ul", null, { class: "noise-levels", "aria-label": "Target measurement SNRs" });
-  for (const { snr_db, label } of experiment.noise_levels) {
-    const level = el("li");
-    level.append(el("strong", `${snr_db} dB`), el("span", label));
-    levels.append(level);
-  }
-  const scale = el("div", null, { class: "noise-scale" });
-  scale.append(el("span", "Lower noise level"), el("span", "Higher noise level →"));
-  const facts = el("dl", null, { class: "setup-list" });
-  for (const { label, text } of experiment.setup) {
-    const fact = el("div");
-    fact.append(el("dt", label), el("dd", text));
-    facts.append(fact);
-  }
-  evaluation.append(
-    el("h2", "Evaluation settings", { id: "noise-evaluation-heading" }),
-    el(
-      "p",
-      "MRBench supports user-defined measurement SNR levels. The current evaluation uses the following target SNRs:",
-    ),
-    levels,
-    scale,
-    facts,
+  root.append(
+    setup,
+    evaluationSettings({
+      intro: "MRBench supports user-defined measurement SNR levels. The current evaluation uses the following target SNRs:",
+      listLabel: "Target measurement SNRs",
+      levels: experiment.noise_levels.map(({ snr_db, label }) => ({ value: `${snr_db} dB`, label })),
+      scaleLabels: ["Lower noise level", "Higher noise level →"],
+      facts: experiment.setup,
+    }),
   );
-  root.append(setup, evaluation);
 }
