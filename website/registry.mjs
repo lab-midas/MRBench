@@ -37,6 +37,7 @@ export function parseRoute(hash) {
         : { page: "not-found" }
       : { page: "overview" };
   }
+  if (["/release-notes", "release-notes"].includes(path)) return { page: "release-notes" };
   if (["/protocol", "protocol"].includes(path)) {
     const section = params.get("section");
     return section

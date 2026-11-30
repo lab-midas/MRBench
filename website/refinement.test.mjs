@@ -96,10 +96,10 @@ test("the public scientific reference includes accessible equations without deve
   assert.match(prose, /data range L = 1/);
 });
 
-test("the shared header contains only the unchanged home logo and secure GitHub link", () => {
+test("the shared header contains the home logo and secure Paper and GitHub links", () => {
   const html = readFileSync(new URL("./index.html", import.meta.url), "utf8");
   const header = html.match(/<header class="masthead">([\s\S]*?)<\/header>/)[1];
-  assert.equal((header.match(/<a\b/g) || []).length, 2);
+  assert.equal((header.match(/<a\b/g) || []).length, 3);
   assert.match(header, /class="brand" href="#\/overview" aria-label="MRBench overview"/);
   assert.match(
     header,
@@ -110,6 +110,11 @@ test("the shared header contains only the unchanged home logo and secure GitHub 
   assert.match(github, /target="_blank"/);
   assert.match(github, /rel="noopener noreferrer"/);
   assert.match(github, />GitHub ↗<\/a\s*>/);
+  const paper = header.match(/<a\b[^>]*class="paper-link"[\s\S]*?<\/a\s*>/)[0];
+  assert.match(paper, /href="https:\/\/arxiv\.org\/abs\/2611\.37405"/);
+  assert.match(paper, /target="_blank"/);
+  assert.match(paper, /rel="noopener noreferrer"/);
+  assert.match(paper, />Paper ↗<\/a\s*>/);
   assert.doesNotMatch(header, /<nav\b|data-page=|>Overview<|>Protocol</);
 });
 

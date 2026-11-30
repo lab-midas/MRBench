@@ -1,4 +1,4 @@
-import { el, fetchJSON } from "./dom.mjs";
+import { el, fetchJSON, svgEl } from "./dom.mjs";
 import {
   experimentURL,
   parseRoute,
@@ -20,6 +20,7 @@ import { mountMedia, validateMedia } from "./media.mjs";
 import { renderProtocol } from "./protocol.mjs";
 import { mountFramework } from "./framework.mjs";
 import { mountLeaderboard } from "./leaderboard.mjs";
+import { renderReleaseNotes, renderReleaseSummary } from "./releases.mjs";
 import { FRAMEWORK, validateFramework } from "./framework-registry.mjs";
 import { validateResources, renderResource } from "./resources.mjs";
 
@@ -47,17 +48,62 @@ function pageHeading(title, description, dimension) {
 function sectionDivider() {
   return el("hr", null, { class: "section-divider" });
 }
+function renderCitation() {
+  const paperURL = "https://arxiv.org/abs/2611.37405";
+  const bibtex = String.raw`@misc{xu2026mrbench,
+  title = {{MRBench}: Evaluating Robustness and Generalization of {MRI} Reconstruction Foundation Models in Cardiovascular {MR}},
+  author = {Xu, Siying and Gatidis, Sergios and K{\"u}stner, Thomas},
+  year = {2026},
+  eprint = {2611.37405},
+  archivePrefix = {arXiv},
+  primaryClass = {eess.IV},
+  url = {${paperURL}}
+}`;
+  const section = el("section", null, {
+    class: "citation-card",
+    "aria-labelledby": "citation-heading",
+  });
+  const heading = el("div", null, { class: "citation-header" });
+  const copy = el("button", null, { type: "button", class: "citation-copy" });
+  const icon = svgEl("svg", {
+    width: "16", height: "16", viewBox: "0 0 24 24", fill: "none",
+    stroke: "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "aria-hidden": "true",
+  });
+  icon.append(
+    svgEl("rect", { x: "8", y: "8", width: "12", height: "12", rx: "2" }),
+    svgEl("path", { d: "M16 4H6a2 2 0 0 0-2 2v10" }),
+  );
+  copy.append(icon, "Copy BibTeX");
+  heading.append(el("h2", "Citation", { id: "citation-heading" }), copy);
+
+  const code = el("pre");
+  code.append(el("code", bibtex));
+  const feedback = el("p", null, { class: "citation-feedback", role: "status" });
+  copy.addEventListener("click", async () => {
+    feedback.textContent = "";
+    try {
+      await navigator.clipboard.writeText(bibtex);
+      feedback.textContent = "BibTeX copied to clipboard.";
+    } catch {
+      feedback.textContent = "Copy failed. Select the BibTeX above to copy it manually.";
+    }
+  });
+
+  const source = el("p", "Siying Xu, Sergios Gatidis, Thomas Küstner. 2026. ", { class: "citation-source" });
+  source.append(el("a", "arXiv:2611.37405 ↗", { href: paperURL, target: "_blank", rel: "noopener noreferrer" }));
+  section.append(heading, el("p", "If you use MRBench in your research, please cite our work."), code, feedback, source);
+  return section;
+}
 async function renderOverview() {
   const welcome = pageHeading(OVERVIEW_TITLE);
   welcome.classList.add("overview-heading");
   const message = el("p", null, { class: "intro welcome" });
   message.append(
     el("strong", "Welcome to MRBench!"),
-    document.createTextNode(
-      " Explore how foundation models for MRI reconstruction perform across different acquisition conditions, signal representations, and imaging domains. Select an experiment below to learn about its design and explore the available results.",
-    ),
+    el("br"),
+    "Explore how foundation models for MRI reconstruction perform across different acquisition conditions, signal representations, and imaging domains.",
   );
-  welcome.append(message);
+  welcome.append(message, renderReleaseSummary());
   main.append(welcome, sectionDivider());
   mountFramework(main);
   main.append(sectionDivider());
@@ -119,7 +165,7 @@ async function renderOverview() {
     table.append(body);
   }
   section.append(table);
-  main.append(section);
+  main.append(section, sectionDivider(), renderCitation());
   await leaderboardReady;
 }
 function renderSetup(root, experiment) {
@@ -336,6 +382,7 @@ async function navigate({ focus = true } = {}) {
   if (route.category && !registry.dimensions.some((d) => d.id === route.category))
     route = { page: "not-found" };
   main.classList.toggle("subpage", route.page !== "overview");
+  main.dataset.page = route.page;
   // Keep the figure and matrix in place when only the selected category changes.
   const keepOverview = renderedPage === "overview" && route.page === "overview";
   if (!keepOverview) {
@@ -345,6 +392,8 @@ async function navigate({ focus = true } = {}) {
   }
   if (route.page === "overview") {
     if (!keepOverview) await renderOverview();
+  } else if (route.page === "release-notes") {
+    renderReleaseNotes(main, pageHeading);
   } else if (route.page === "protocol") {
     renderProtocol(main, pageHeading);
   } else if (["dataset", "model"].includes(route.page)) {

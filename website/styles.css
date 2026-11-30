@@ -12,6 +12,63 @@
   border: 0;
   border-top: 1px solid var(--line);
 }
+.section-divider:has(+ .citation-card) {
+  margin-top: 32px;
+}
+.citation-card {
+  padding: 20px clamp(14px, 2.5vw, 24px);
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.citation-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.citation-header h2 {
+  margin: 0;
+  font-size: 22px;
+}
+.citation-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  color: var(--ink);
+  font-size: 14px;
+  white-space: nowrap;
+}
+.citation-copy:hover {
+  border-color: var(--blue);
+}
+.citation-card p {
+  margin: 10px 0;
+  font-size: 15px;
+}
+.citation-card pre {
+  margin: 14px 0 0;
+  padding: 14px;
+  background: var(--paper);
+  border-radius: 6px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+.citation-card .citation-feedback {
+  margin: 0;
+}
+.citation-card .citation-feedback:not(:empty) {
+  margin-top: 10px;
+}
+.citation-card .citation-source {
+  margin: 16px 0 0;
+  font-size: 13px;
+}
 .leaderboard {
   padding: 22px;
   margin-bottom: 34px;
@@ -495,16 +552,21 @@ p {
   border-radius: 9px;
   font-size: 23px;
 }
-.github-link {
+.masthead-links {
   margin-left: auto;
+  display: flex;
+  gap: 20px;
+}
+.masthead-links a {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
   color: var(--muted);
   text-decoration: none;
   font-size: 14px;
+  white-space: nowrap;
 }
-.github-link:hover {
+.masthead-links a:hover {
   color: var(--ink);
   text-decoration: underline;
 }
@@ -546,6 +608,59 @@ main {
 .welcome strong {
   color: var(--ink);
   font-weight: 600;
+}
+.benchmark-release-summary,
+.benchmark-release-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.benchmark-release-summary {
+  margin-top: 14px;
+}
+.benchmark-version {
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: #e8eff6;
+  color: var(--blue);
+  font-weight: 700;
+}
+.benchmark-release-heading {
+  margin: 0 0 16px;
+}
+.benchmark-release-heading h2 {
+  margin: 0;
+  font-size: 18px;
+}
+.benchmark-release + .benchmark-release {
+  margin-top: 32px;
+}
+.benchmark-release-sections {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr));
+  gap: 16px;
+}
+.benchmark-release-sections section {
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--white);
+}
+.benchmark-release-sections ul {
+  margin: 0;
+  padding-inline-start: 20px;
+  color: var(--muted);
+}
+.benchmark-release-sections li + li {
+  margin-top: 8px;
+}
+main:is([data-page="release-notes"], [data-page="model"], [data-page="protocol"]) p,
+.benchmark-release-sections li {
+  text-align: justify;
+  text-align-last: start;
 }
 .eyebrow {
   color: var(--blue);
@@ -2024,7 +2139,10 @@ select {
     font-size: 20px;
     border-radius: 7px;
   }
-  .github-link {
+  .masthead-links {
+    gap: 12px;
+  }
+  .masthead-links a {
     font-size: 12px;
   }
   main {

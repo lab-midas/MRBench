@@ -88,6 +88,7 @@ test("registry rejects inconsistent availability, duplicates and unlinked source
 test("hash routes and result links work beneath the GitHub Pages project path", () => {
   assert.equal(parseRoute("").page, "overview");
   assert.equal(parseRoute("#/overview").page, "overview");
+  assert.equal(parseRoute("#/release-notes").page, "release-notes");
   assert.equal(parseRoute("#/protocol").page, "protocol");
   assert.equal(parseRoute("#/experiments/unknown").page, "experiment");
   assert.equal(parseRoute("#/experiments/acceleration/extra").page, "not-found");
