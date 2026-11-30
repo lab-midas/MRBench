@@ -22,11 +22,14 @@ export function setupFacts(facts, renderText = el) {
   return list;
 }
 
-export function setupTable(facts, { caption = "Experiment setup parameters", renderText = el } = {}) {
+export function setupTable(
+  facts,
+  { caption = "Experiment setup parameters", renderText = el, descriptionHeading = "Description" } = {},
+) {
   const table = el("table", null, { class: "setup-table" });
   table.append(el("caption", caption, { class: "sr-only" }));
   const heading = table.createTHead().insertRow();
-  heading.append(...["Parameter", "Description"].map((label) => el("th", label, { scope: "col" })));
+  heading.append(...["Parameter", descriptionHeading].map((label) => el("th", label, { scope: "col" })));
   const body = table.createTBody();
   for (const { label, text } of facts) {
     body.insertRow().append(el("th", label, { scope: "row" }), renderText("td", text));

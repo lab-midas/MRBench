@@ -117,40 +117,89 @@
       "id": "ram",
       "name": "RAM",
       "full_name": "Reconstruct Anything Model",
-      "description": "A lightweight, non-iterative reconstruction model that incorporates acquisition physics to address a range of imaging inverse problems, including MRI.",
+      "description": "RAM is a lightweight, non-iterative model for imaging inverse problems. It incorporates acquisition physics and supports MRI and CT reconstruction, deblurring, inpainting, and super-resolution.",
       "attribution": "Original work by Matthieu Terris, Samuel Hurault, Maxime Song and Julian Tachella.",
-      "context": "The published MRBench cohort uses the DeepInv implementation of RAM. Its MRI adapter receives multi-coil measurements, a physical mask and complex sensitivity maps.",
       "paper_title": "Reconstruct Anything Model: a lightweight general model for computational imaging",
       "links": [
         { "label": "Original paper", "url": "https://arxiv.org/abs/2503.08915" },
         { "label": "Original code", "url": "https://github.com/matthieutrs/ram" }
-      ]
+      ],
+      "model_details": {
+        "facts": [
+          { "label": "Model scope", "text": "General reconstruction model for computational imaging." },
+          { "label": "Training datasets", "text": "MRI: fastMRI brain\nCT: LIDC-IDRI\nNatural images: LSDIR" },
+          { "label": "Training anatomy (MRI)", "text": "Brain." },
+          { "label": "Training coil setting", "text": "Single-coil images derived from multi-coil data using virtual coil combination (VCC)." },
+          { "label": "Sampling exposure", "text": "Cartesian undersampling." },
+          { "label": "Acceleration exposure", "text": "R = 4 and 8." },
+          { "label": "Required inputs (MRI)", "text": "Undersampled k-space and the corresponding forward operator, defined by the sampling mask and coil sensitivity maps for multi-coil MRI." },
+          { "label": "Coil sensitivity estimation", "text": "Externally provided sensitivity maps." }
+        ],
+        "implementation": {
+          "text": "MRBench v1.0 uses the RAM implementation provided by DeepInverse (v0.3.5). For cardiac cine MRI, MRBench reconstructs each slice and cardiac phase independently using multi-coil k-space data, the corresponding sampling mask, and externally estimated coil sensitivity maps.",
+          "link": { "label": "DeepInverse", "url": "https://arxiv.org/abs/2505.20160" }
+        }
+      }
     },
     {
       "id": "sdum",
       "name": "SDUM",
       "full_name": "Scalable Deep Unrolled Model",
-      "description": "An MRI reconstruction framework combining cascaded unrolled reconstruction, learned coil sensitivity estimation and acquisition-aware data consistency and conditioning.",
+      "description": "A cardiac MRI reconstruction model designed to support diverse imaging sequences, sampling patterns, and acceleration factors within a single deep unrolled framework.",
       "attribution": "Original work by Puyang Wang, Pengfei Guo, Keyi Chai, Jinyuan Zhou, Daguang Xu and Shanshan Jiang.",
-      "context": "The published MRBench cohort evaluates SDUM Base. The adapter preserves the released temporal-window inference and internal sensitivity-map estimation. The official implementation is distributed as NV-Raw2Insights-MRI.",
       "paper_title": "SDUM: A Scalable Deep Unrolled Model for Universal MRI Reconstruction",
       "links": [
         { "label": "Original paper", "url": "https://arxiv.org/abs/2512.17137" },
         { "label": "Original code", "url": "https://github.com/NVIDIA-Medtech/NV-Raw2insights-MRI" }
-      ]
+      ],
+      "model_details": {
+        "facts": [
+          { "label": "Model scope", "text": "Universal cardiac MRI reconstruction." },
+          { "label": "Training datasets", "text": "CMRxRecon 2024 and CMRxRecon 2025." },
+          { "label": "Training anatomy", "text": "Cardiac." },
+          { "label": "Training coil setting", "text": "Multi-coil." },
+          { "label": "Sampling exposure", "text": "Uniform, Gaussian, and pseudo-radial sampling." },
+          { "label": "Acceleration exposure", "text": "R = 8, 16, and 24." },
+          { "label": "Required inputs", "text": "undersampled k-space, undersampling mask, sampling information (text)" },
+          { "label": "Coil sensitivity estimation", "text": "Internal." },
+          { "label": "ACS requirement", "text": "Yes" },
+          { "label": "Available model variants", "text": "Small, Base, and Large." }
+        ],
+        "note": "The SDUM authors trained a separate model on fastMRI brain data to test how well the architecture works beyond cardiac MRI.",
+        "implementation": [
+          "MRBench supports the Small, Base, and Large variants. The current benchmark evaluates Base with its original pretrained weights, without additional training or fine-tuning.",
+          "The adapter preserves the original temporal-window inference, internal coil sensitivity estimation, and acquisition-specific conditioning."
+        ]
+      }
     },
     {
       "id": "cardiomm",
       "name": "CardioMM",
       "full_name": "Cardiovascular MRI reconstruction foundation model",
-      "description": "A generalist model for accelerated cardiovascular MRI reconstruction that combines semantic acquisition context with physics-informed data consistency.",
+      "description": "CardioMM is a generalist foundation model for fast multimodal cardiovascular MRI reconstruction and downstream analysis. It combines acquisition-specific semantic information with physics-informed reconstruction.",
       "attribution": "Original work by Zi Wang and colleagues.",
-      "context": "MRBench uses a pinned official source implementation with framewise inference, internal sensitivity-map estimation and acquisition-metadata conditioning.",
       "paper_title": "Enabling Ultra-Fast Cardiovascular Imaging Across Heterogeneous Clinical Environments with A Generalist Foundation Model and Multimodal Database",
       "links": [
         { "label": "Original paper", "url": "https://arxiv.org/abs/2512.21652" },
         { "label": "Original code", "url": "https://github.com/wangziblake/CardioMM_MMCMR-427K" }
-      ]
+      ],
+      "model_details": {
+        "facts": [
+          { "label": "Model scope", "text": "Generalist multimodal cardiac MRI reconstruction." },
+          { "label": "Training datasets", "text": "MMCMR-427K (including CMRxRecon 2023 and 2024)." },
+          { "label": "Training anatomy", "text": "Cardiac." },
+          { "label": "Training coil setting", "text": "Multi-coil." },
+          { "label": "Sampling exposure", "text": "Uniform, random, and pseudo-radial sampling." },
+          { "label": "Acceleration exposure", "text": "R = 4, 8, 16, and 24." },
+          { "label": "Required inputs", "text": "undersampled k-space, undersampling mask, sampling information (text), scan metadata (text)" },
+          { "label": "Coil sensitivity estimation", "text": "Internal." },
+          { "label": "ACS requirement", "text": "Yes" }
+        ],
+        "implementation": [
+          "MRBench evaluates CardioMM using the original pretrained weights provided by the model developers, without additional training or fine-tuning.",
+          "The adapter reconstructs each frame independently and retains internal coil sensitivity estimation, undersampling prompts, and conditioning on scan metadata."
+        ]
+      }
     }
   ]
 }

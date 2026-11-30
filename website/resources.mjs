@@ -1,4 +1,25 @@
 import { el } from "./dom.mjs";
+import { setupTable } from "./experiments/details.mjs";
+
+function isResourceText(item) {
+  if (typeof item === "string") return Boolean(item.trim());
+  return (
+    typeof item?.text === "string" &&
+    typeof item.link?.label === "string" &&
+    Boolean(item.link.label.trim()) &&
+    /^https:\/\//.test(item.link.url) &&
+    item.text.split(item.link.label).length === 2
+  );
+}
+
+function linkedText(tag, item) {
+  if (typeof item === "string") return el(tag, item);
+  const { text, link: { label, url } } = item;
+  const [before, after] = text.split(label);
+  const node = el(tag);
+  node.append(before, el("a", label, { href: url, target: "_blank", rel: "noopener noreferrer" }), after);
+  return node;
+}
 
 export function validateResources(registry) {
   if (registry.schema_version !== 1) throw new Error("Unsupported resource registry");
@@ -13,7 +34,8 @@ export function validateResources(registry) {
       if (
         !entry.name ||
         (!entry.description && !structured && !entry.sections?.length) ||
-        ((type === "models" || structured) && !entry.context) ||
+        (structured && !entry.context) ||
+        (type === "models" && !entry.context && !entry.model_details) ||
         !Array.isArray(entry.links)
       )
         throw new Error(`Incomplete resource: ${entry.id}`);
@@ -74,20 +96,31 @@ export function validateResources(registry) {
           throw new Error(`Invalid dataset preview: ${entry.id}`);
         if (
           preparation &&
-          (!Array.isArray(preparation) ||
-            preparation.some((item) => {
-              if (typeof item === "string") return !item.trim();
-              return (
-                !item?.text?.trim() ||
-                !item.link?.label ||
-                !/^https:\/\//.test(item.link.url) ||
-                item.text.split(item.link.label).length !== 2
-              );
-            }))
+          (!Array.isArray(preparation) || preparation.some((item) => !isResourceText(item)))
         )
           throw new Error(`Invalid dataset preparation: ${entry.id}`);
         if (ethics !== undefined && (typeof ethics !== "string" || !ethics.trim()))
           throw new Error(`Invalid ethics statement: ${entry.id}`);
+      }
+      if (entry.model_details !== undefined) {
+        const { facts, note, implementation } = entry.model_details ?? {};
+        const items = Array.isArray(implementation) ? implementation : [implementation];
+        if (
+          type !== "models" ||
+          !Array.isArray(facts) ||
+          !facts.length ||
+          facts.some(
+            (row) =>
+              typeof row?.label !== "string" ||
+              !row.label.trim() ||
+              typeof row.text !== "string" ||
+              !row.text.trim(),
+          ) ||
+          (note !== undefined && !isResourceText(note)) ||
+          !items.length ||
+          items.some((item) => !isResourceText(item))
+        )
+          throw new Error(`Invalid model details: ${entry.id}`);
       }
       for (const link of entry.links)
         if (!link.label || !/^https:\/\//.test(link.url))
@@ -172,8 +205,33 @@ export function renderResource(root, registry, route, pageHeading) {
       );
     content.append(links);
   }
+  if (entry.model_details) renderModelDetails(content, entry.model_details);
   root.append(content);
   return true;
+}
+
+function renderModelDetails(root, { facts, note, implementation }) {
+  root.classList.add("model-profile");
+  const characteristics = el("section", null, {
+    class: "resource-section model-characteristics",
+    "aria-labelledby": "model-characteristics-heading",
+  });
+  characteristics.append(
+    el("h2", "Model characteristics", { id: "model-characteristics-heading" }),
+    setupTable(facts, { caption: "Model characteristics" }),
+  );
+  if (note) characteristics.append(linkedText("p", note));
+  const usage = el("section", null, {
+    class: "resource-section model-implementation",
+    "aria-labelledby": "model-implementation-heading",
+  });
+  usage.append(el("h2", "MRBench implementation", { id: "model-implementation-heading" }));
+  if (Array.isArray(implementation)) {
+    const list = el("ul");
+    list.append(...implementation.map((item) => linkedText("li", item)));
+    usage.append(list);
+  } else usage.append(linkedText("p", implementation));
+  root.append(characteristics, usage);
 }
 
 function renderDatasetDetails(root, entry) {
@@ -198,23 +256,7 @@ function renderDatasetDetails(root, entry) {
     const section = el("section", null, { "aria-labelledby": "dataset-preparation-heading" });
     section.append(el("h2", "Input preparation", { id: "dataset-preparation-heading" }));
     const list = el("ul");
-    for (const item of preparation) {
-      const row = el("li");
-      if (typeof item === "string") row.textContent = item;
-      else {
-        const [before, after] = item.text.split(item.link.label);
-        row.append(
-          document.createTextNode(before),
-          el("a", item.link.label, {
-            href: item.link.url,
-            target: "_blank",
-            rel: "noopener noreferrer",
-          }),
-          document.createTextNode(after),
-        );
-      }
-      list.append(row);
-    }
+    for (const item of preparation) list.append(linkedText("li", item));
     section.append(list);
     media.append(section);
   }

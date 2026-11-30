@@ -1,7 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { createHash } from "node:crypto";
 import {
   experimentURL,
   parseRoute,
@@ -85,15 +84,24 @@ test("the public scientific reference includes accessible equations without deve
     ["normalization", "nrmse", "psnr", "ssim"],
   );
   for (const section of PROTOCOL)
-    for (const equation of section.equations) {
+    for (const equation of [...section.equations, ...(section.constants ? [section.constants] : [])]) {
       assert.ok(equation.label.length > 20);
       assert.ok(equation.math || equation.parts?.length);
     }
-  const prose = PROTOCOL.flatMap((section) => section.paragraphs).join(" ");
+  const prose = PROTOCOL.flatMap(({ description, note }) => [description, note]).join(" ");
   assert.doesNotMatch(prose, /Metrics v[12]|CMRBench/);
   assert.match(prose, /99.5th percentile/);
-  assert.match(prose, /uniform 7 × 7/);
-  assert.match(prose, /data range L = 1/);
+  assert.match(prose, /data range of L = 1/);
+  assert.deepEqual(
+    PROTOCOL.find(({ id }) => id === "ssim").settings.map(({ label, text }) => [label, text]),
+    [
+      ["Window size", "7 × 7"],
+      ["Window weighting", "Uniform"],
+      ["Data range", "1"],
+      ["Covariance", "Sample covariance"],
+      ["Constants", "K₁ = 0.01, K₂ = 0.03"],
+    ],
+  );
 });
 
 test("the shared header contains the home logo and secure Paper and GitHub links", () => {
@@ -118,20 +126,18 @@ test("the shared header contains the home logo and secure Paper and GitHub links
   assert.doesNotMatch(header, /<nav\b|data-page=|>Overview<|>Protocol</);
 });
 
-test("Protocol presentation retains canonical scientific definitions and the existing metrics route", () => {
-  // Captured from the scientific definitions before the navigation-only refinement.
-  assert.equal(
-    createHash("sha256").update(JSON.stringify(PROTOCOL)).digest("hex"),
-    "5daf435a63a70b62fa0a41f347aae78423f3ed9dd4f2487c5ed0a77be21fd7a6",
-  );
+test("Protocol presentation separates preprocessing from metrics and preserves the metrics route", () => {
   const source = readFileSync(new URL("./protocol.mjs", import.meta.url), "utf8");
   assert.match(source, /"Evaluation Metrics & Protocol"/);
-  assert.match(source, /section\("Quantitative Metrics", "metric-definitions", metrics\)/);
-  assert.match(
-    source,
-    /section\("Statistical Aggregation", "statistical-aggregation", aggregation\)/,
+  assert.deepEqual(
+    [...source.matchAll(/section\(\s*"([^"]+)",\s*"([a-z-]+)"/g)].map((match) => match.slice(1)),
+    [
+      ["Image preprocessing", "image-preprocessing"],
+      ["Quantitative metrics", "metric-definitions"],
+      ["Statistical aggregation", "statistical-aggregation"],
+      ["Evaluation protocol", "evaluation-protocol"],
+    ],
   );
-  assert.match(source, /section\("Evaluation Protocol", "evaluation-protocol", context\)/);
   assert.deepEqual(parseRoute("#/protocol"), { page: "protocol" });
   assert.deepEqual(parseRoute("#/protocol?section=metrics"), {
     page: "protocol",

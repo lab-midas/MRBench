@@ -299,12 +299,32 @@
 .resource-section .dataset-facts {
   margin-bottom: 20px;
 }
-.resource-references {
-  padding-left: 20px;
+.model-profile {
+  max-width: 1100px;
+}
+.model-characteristics {
+  margin-top: 32px;
+  padding-top: 28px;
+  border-top: 1px solid var(--line);
+}
+.model-characteristics .setup-table td {
+  white-space: pre-line;
+}
+.model-characteristics > p {
+  margin-top: 16px;
+}
+.model-characteristics + .model-implementation {
+  padding-top: 0;
+  border-top: 0;
+}
+.resource-references,
+.model-implementation ul {
+  padding-inline-start: 20px;
   margin: 0;
   color: var(--muted);
 }
-.resource-references li + li {
+.resource-references li + li,
+.model-implementation li + li {
   margin-top: 10px;
 }
 .dataset-inputs-scroll {
@@ -658,7 +678,8 @@ main {
   margin-top: 8px;
 }
 main:is([data-page="release-notes"], [data-page="model"], [data-page="protocol"]) p,
-.benchmark-release-sections li {
+.benchmark-release-sections li,
+.model-implementation li {
   text-align: justify;
   text-align-last: start;
 }
@@ -1636,12 +1657,6 @@ select {
   margin: 12px 0;
   max-width: 960px;
 }
-.protocol-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 28px 44px;
-  margin: 0 0 30px;
-}
 .protocol-metrics {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1659,7 +1674,6 @@ select {
   background: var(--white);
   min-width: 0;
 }
-.metric-normalization,
 .metric-ssim {
   grid-column: 1/-1;
 }
@@ -1669,19 +1683,22 @@ select {
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
-  margin-bottom: 16px;
+  margin-bottom: 4px;
 }
 .metric-heading h3 {
   font-size: 20px;
   margin: 0;
 }
 .metric-direction {
-  font-size: 11px;
+  font-size: 14px;
   color: var(--muted);
 }
-.metric-card p,
-.protocol-aggregation p {
-  font-size: 14px;
+.metric-full-name {
+  font-weight: 600;
+}
+.metric-note {
+  border-inline-start: 2px solid var(--line);
+  padding-inline-start: 10px;
 }
 .metric-card p:last-child {
   margin-bottom: 0;
@@ -1692,9 +1709,11 @@ select {
   flex-direction: column;
   gap: 18px;
 }
-.metric-normalization .equations {
+.protocol-equations-inline {
   flex-direction: row;
-  gap: 28px 60px;
+  justify-content: center;
+  align-items: center;
+  gap: 20px 48px;
   flex-wrap: wrap;
 }
 .equation {
@@ -1709,25 +1728,84 @@ select {
   font-size: 1.2rem;
   max-width: 100%;
 }
-.protocol-aggregation {
-  margin: 0;
+.protocol-section .equation {
+  justify-content: center;
+  text-align: center;
 }
-.protocol-aggregation h3 {
-  font-size: 20px;
+.protocol-section .equation math {
+  font-size: clamp(1rem, 3.8vw, 1.2rem);
 }
-.protocol-aggregation > .equation {
-  display: inline-flex;
-  margin: 14px 36px 8px 0;
-  vertical-align: middle;
+.protocol-section var {
+  font-style: normal;
 }
-.protocol-grid h3 {
-  font-size: 20px;
-  letter-spacing: -0.2px;
-  margin-bottom: 14px;
+.metric-ssim .setup-table {
+  margin-block: 18px;
 }
-.protocol-grid p {
+.metric-ssim .setup-table th {
+  width: 42%;
+}
+.metric-ssim .setup-table thead th:last-child {
+  width: auto;
+}
+.metric-ssim .equations:last-child {
+  margin-bottom: 0;
+}
+.protocol-schematic {
+  margin: 20px auto 28px;
+  max-width: 844px;
+  text-align: center;
+}
+.protocol-schematic svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-inline: auto;
+  font-family: inherit;
+  font-size: 16px;
+  fill: var(--ink);
+}
+.protocol-schematic .protocol-schematic-compact {
+  display: none;
+  max-width: 276px;
+}
+.protocol-schematic-title {
+  font-weight: 650;
+}
+.protocol-schematic-panel {
+  fill: var(--white);
+  stroke: var(--line);
+}
+.protocol-schematic-frame {
+  fill: #e8eff6;
+  stroke: var(--blue);
+}
+.protocol-schematic-arrow {
+  fill: none;
+  stroke: var(--blue);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.5;
+}
+.protocol-schematic figcaption {
+  margin-top: 6px;
+  color: var(--muted);
   font-size: 14px;
-  margin-bottom: 14px;
+}
+@media (max-width: 680px) {
+  .protocol-schematic .protocol-schematic-wide {
+    display: none;
+  }
+  .protocol-schematic .protocol-schematic-compact {
+    display: block;
+  }
+}
+@media (max-width: 370px) {
+  .protocol-metrics .metric-ssim {
+    padding-inline: 12px;
+  }
+  .metric-ssim .equation math {
+    font-size: clamp(0.75rem, calc(5vw - 0.125rem), 0.875rem);
+  }
 }
 .media-section {
   margin: 35px 0;
@@ -2241,9 +2319,9 @@ select {
   .metric-heading h3 {
     font-size: 19px;
   }
-  .protocol-aggregation > .equation {
-    display: flex;
-    margin-right: 0;
+  .metric-ssim .setup-table :is(th, td) {
+    padding-inline: 8px;
+    overflow-wrap: anywhere;
   }
   .setup-list > div {
     grid-template-columns: minmax(0, 1fr);
@@ -2298,13 +2376,6 @@ select {
     flex-wrap: wrap;
     gap: 8px 15px;
   }
-  .protocol-grid {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 20px;
-  }
-  .protocol-grid h3 {
-    font-size: 19px;
-  }
 }
 
 /* Raise subpage explanatory copy by approximately 2pt, without changing the overview. */
@@ -2318,8 +2389,6 @@ main.subpage {
     .setup-list dd,
     .unavailable,
     .metric-card p,
-    .protocol-aggregation p,
-    .protocol-grid p,
     .loading,
     .dataset-preview figcaption,
     .dataset-ethics
