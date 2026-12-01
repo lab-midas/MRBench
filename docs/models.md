@@ -1,8 +1,81 @@
 # Model runtimes and assets
 
-MRBench Core provides interfaces, orchestration and evaluation. It does not
-install pretrained networks or their dependency stacks. Use separate upstream
-runtimes and retain the existing backend/variant settings.
+## Install from MRBench
+
+Start from an activated MRBench Core environment in the checkout root. The installer
+targets x86-64 Linux with Git and network access to PyPI, GitHub, the official PyTorch
+wheel index and Hugging Face. For GPU inference, install a compatible NVIDIA driver
+on the host. RAM uses PyTorch 2.6.0 with CUDA 12.6, SDUM uses 2.6.0 with CUDA 12.4
+and BF16, and CardioMM uses 2.0.1 with CUDA 11.7. Install one model at a time.
+SDUM Base weights alone are about 3 GB.
+
+```bash
+python -m pip install ".[setup]"
+python -m zipfile -e examples/samples/prepared_cine.zip outputs/demo_cine
+python scripts/setup_models.py sdum
+source .mrbench/sdum-base/activate.sh
+python -m cmrbench.run_experiment --config .mrbench/sdum-base/cine.yaml
+```
+
+| Setup argument | Model and generated directory under `.mrbench/` |
+| --- | --- |
+| `ram` | Paper's DeepInv RAM backend in `ram/` |
+| `ram-official` | Original RAM GitHub backend in `ram-official/` |
+| `sdum` | Paper's SDUM Base in `sdum-base/` |
+| `sdum --variant small` or `sdum --variant large` | `sdum-small/` or `sdum-large/`, sharing the Base interpreter |
+| `cardiomm` | CardioMM source, interpreter and public CLIP in the local setup area |
+| `cardiomm --checkpoint /path/to/authorized/local/epochbest.ckpt` | An authorized user's local `cardiomm/cine.yaml`. The checkpoint stays at its original location. |
+
+The installer uses uv to provision the specified CPython releases and sync the
+[per-environment dependency lists](../configs/environments/). It verifies upstream
+source revisions and public file hashes and checks the actual model imports. RAM
+also loads and checks its pretrained state on CPU. Source the printed
+`activate.sh` in each new shell before running an experiment. This connects the
+existing dispatch mechanism to the selected interpreter and the shared pinned
+Core evaluator. The current directory should be the repository root.
+
+Generated configuration and model assets live under the Git-ignored `.mrbench/`.
+Repeat setup to verify and reuse existing assets. To customize a run, **copy
+`cine.yaml` outside the generated directory**. Its model reference is absolute.
+Change `dataset.preprocess_root`, `dataset.manifest`, split, subject and coil count
+to match your [data format](data.md), and choose a new `output.root`. For CardioMM,
+also set the acquisition metadata to your subject's values. To use RAM on a CPU,
+add `parameters: {device: cpu}` inside the copied YAML's `model` section alongside
+`config`. Rerunning setup refreshes generated files.
+
+To verify a GPU installation, run the generated RAM and SDUM Base examples on
+the same extracted cine. Check each run's `experiment_run_metadata.json` for
+`status: complete`, then compare the saved reconstructions and numerical metrics
+with a reference **for that model and input**. The public sample is synthetic.
+Real CardioMM inference requires an authorized environment and local weights.
+
+### Reproduce a small RAM result on CPU
+
+After installing `ram`, run these commands from the checkout root:
+
+```bash
+source .mrbench/ram/activate.sh
+.mrbench/envs/core/bin/python examples/make_toy_data.py
+cp .mrbench/ram/cine.yaml outputs/toy_ram_cpu.yaml
+```
+
+In that copy, set `dataset.preprocess_root` to `outputs/toy_data`,
+`dataset.manifest` to `outputs/toy_data/manifest.csv`,
+`dataset.selection.subject` to `ToyCine` and `dataset.parameters.sensitivity_map_coils`
+to `4`. Under `model`, keep the generated `config` path and add
+`parameters: {device: cpu}`. Set `output.root` to `outputs/toy_ram_cpu`.
+Keep the example's nominal R8, seed 1 and 20 center lines.
+
+```bash
+OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 \
+  python -m cmrbench.run_experiment --config outputs/toy_ram_cpu.yaml
+```
+
+The Linux x86-64 CPU reference from this setup produced a reconstruction of shape
+`[2,24,64,64]`. Its subject-level `metrics_v2.csv` reported NRMSE **0.211364**,
+PSNR **28.7812 dB** and SSIM **0.901921**. Small floating-point differences can
+occur across hardware. These values apply to this synthetic input and the DeepInv
+backend.
 
 ## Reconstruction examples
 
@@ -142,13 +215,37 @@ CardioMM sampling algorithms are not bundled. Obtain the original public
 at revision `abb6f8a4e293426736467c9859a5f5755c38c8aa` under its academic-use
 terms. For any model using `sampling.implementation: cardiomm`, add both the
 upstream repository root and its
-`CardioMM_dataundersampling/Python_Reimpl_Version` directory to that model
-interpreter's `PYTHONPATH`. Use your platform's path separator (`:` on POSIX,
+`CardioMM_dataundersampling/Python_Reimpl_Version` directory to the reconstruction
+and evaluation interpreters' `PYTHONPATH`. Use your platform's path separator (`:` on POSIX,
 `;` on Windows). This is separate from selecting the CardioMM model adapter.
 
-The four uniform/k-t generators require NumPy, SciPy and scikit-image. The
-training-side `random` and `radial` generators also import the upstream
-reconstruction module, which requires PyTorch and fastMRI in that runtime.
+If you already ran the Linux CardioMM setup, its pinned checkout is at
+`.mrbench/source/cardiomm`. To use only its samplers, you can obtain the public
+source directly, without running model setup. From the MRBench checkout root:
+
+```bash
+git clone --no-checkout https://github.com/wangziblake/CardioMM_MMCMR-427K.git external/cardiomm
+git -C external/cardiomm checkout --detach abb6f8a4e293426736467c9859a5f5755c38c8aa
+export SAMPLER_ROOT="$PWD/external/cardiomm"
+export PYTHONPATH="$SAMPLER_ROOT:$SAMPLER_ROOT/CardioMM_dataundersampling/Python_Reimpl_Version${PYTHONPATH:+:$PYTHONPATH}"
+```
+
+When reusing the checkout from model setup, set `SAMPLER_ROOT="$PWD/.mrbench/source/cardiomm"`
+instead. For `random` and `radial`, the pinned checkout also contains the
+fastMRI package used by its training sampler. Append that directory if your
+environment does not already provide the required fastMRI module:
+
+```bash
+export PYTHONPATH="$PYTHONPATH:$SAMPLER_ROOT/CardioMM_reconstruction"
+```
+
+These two selectors need a compatible PyTorch installation and fastMRI's import
+dependencies, including h5py, pandas and tqdm, in both interpreters when
+evaluation is enabled. The other four selectors use NumPy, SciPy and scikit-image.
+Run `python -m cmrbench.sampling.preflight --current-runtime` with each
+interpreter to see the individual PASS/FAIL results. The check uses synthetic
+k-space geometry and requires no reconstruction weights.
+
 MRBench checks the called source files against pinned SHA-256 fingerprints
 (normalizing Windows line endings) and fails if the code is missing or differs.
 Keep the entire upstream checkout at the pinned revision, including its helpers.
@@ -166,6 +263,6 @@ run. Document shifted sampling conditions explicitly. See the
 
 The frozen Dashboard cohort uses RAM DeepInv, SDUM Base and CardioMM.
 Other available variants are capabilities, not additional models in that table.
-Model-specific execution in a new environment remains to be validated.
+Validate model inference on the intended hardware using the generated cine configuration.
 First-party licensing is pending. Preserve [existing notices](../THIRD_PARTY_NOTICES.md) and
 [VISTA restrictions](../cmrbench/vista/NOTICE.md).

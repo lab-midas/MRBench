@@ -1,75 +1,125 @@
-# Sampling protocol
+# Sampling and user-provided masks
 
-Sampling has two modes.
+Choose the physical sampling in the experiment YAML. In retrospective mode,
+MRBench takes complete complex k-space `[S,T,Kx,Ky,C]`, builds or loads a binary
+mask `[S,T,Kx,Ky]`, and multiplies k-space by `mask[..., None]` across all coils.
+The model receives the resulting measurements and mask. Here `S` is slice,
+`T` is time and `C` is coil. Model and sampler are selected independently.
 
-## Retrospective
+## Choose a generator
 
-```text
-complete dataset k-space
-→ generated benchmark mask
-→ mask broadcast over coil dimension and applied
-→ undersampled ReconstructionInput
+For example, this section selects the SDUM k-t uniform generator at nominal
+R4 with eight central calibration (ACS) lines:
+
+```yaml
+sampling:
+  mode: retrospective
+  method: kt_uniform
+  implementation: sdum
+  acceleration: 4
+  seed: 1
+  parameters:
+    ncalib: 8
 ```
 
-The sample normally has `mask=None`; a `SamplingProtocol`, requested
-acceleration, and recorded seed are required. A generated mask is always
-canonical `[S,T,Kx,Ky]`, without a coil dimension. Acceleration means only the
-nominal acceleration requested from this benchmark mask.
+From the checkout root, run the [complete configuration](../examples/experiments/sampling_kt_uniform.yaml)
+on CPU with the zero-filled baseline. The bundled SDUM sampler works without model weights.
 
-`SamplingResult` records requested and actual acceleration, method, seed, and
-parameters. Actual acceleration is grid locations divided by nonzero mask
-locations when meaningful. Discrete masks can make it differ from the request.
-
-Masks may be static or vary over cardiac time. Current public source-backed
-selectors and implementation provenance are listed in
-[`sampling_subsystem.md`](sampling_subsystem.md). The historical
-`RandomCartesianSampling` class is internal test coverage and is not registered
-as a current public selector.
-
-## Acquired
-
-```text
-prospectively undersampled dataset k-space
-+ acquired mask
-→ ReconstructionInput
+```bash
+python -m pip install .
+python examples/make_toy_data.py
+python -m cmrbench.run_experiment --config examples/experiments/sampling_kt_uniform.yaml
 ```
 
-No sampling protocol is invoked and no second mask is generated. Missing masks
-are an error. Actual acceleration is recorded from the acquired mask when it can
-be calculated; requested acceleration and seed are unset.
+| Implementation | Methods | Inputs or dependencies |
+| --- | --- | --- |
+| `canonical` | `uniform` | Built into Core. For even Ky and an odd ACS width, choose `sdum` or `cardiomm` to specify the centering rule. |
+| `sdum` | `uniform`, `kt_uniform`, `kt_gaussian`, `kt_radial`, `random`, `equispaced` | Built into Core. For `random` and `equispaced`, supply `center_fraction` and an integer seed. |
+| `cardiomm` | `uniform`, `kt_uniform`, `kt_gaussian`, `kt_radial`, `random`, `radial` | MRBench calls the pinned, externally installed CardioMM code. Make its dependencies importable by both the reconstruction and evaluation interpreters. Sampling needs no reconstruction checkpoint. [Setup](models.md#cardiomm-sampling) |
+| `cmrbench` | `vista` | Generates VISTA from the subject geometry, acceleration and seed. [Example](../examples/experiments/vista_no_acs.yaml) |
+| `precomputed` | `vista` | Reads an existing VISTA text mask in `[Ky,T]` order. |
+| `external` | `external_mask` | Reads your exact binary mask. See the example below. |
 
-## VISTA integration
+Use an explicit implementation and seed in shared configurations. For
+generator-specific parameters, including `alpha`, radial settings, ACS and
+model conditioning, see the [sampling reference](sampling_subsystem.md#constructor-and-yaml-parameter-source-of-truth).
+The [registry](../cmrbench/sampling/registry.py) connects selectors to their
+implementation. The [reconstruction entry point](../cmrbench/reconstruct.py)
+resolves the YAML and [input preparation](../cmrbench/experiment/prepare.py)
+applies the selected mask.
 
-For current in-house cine, Ky is phase encoding (canonical axis 3); VISTA never
-subsamples Kx. Stored masks are `[Ky,T]`. They are transposed to `[T,Ky]` and
-broadcast across slices and Kx to canonical `[S,T,Kx,Ky]`.
+## Use your own mask
 
-Generic `vista/precomputed` resolves one exact file at mask-generation time,
-after the current subject's canonical geometry is known. Resolution precedence
-is `sampling.parameters.mask_path` (explicit file), then `sampling.mask_root`
-(explicit root), then the maintained default root
-`/path/to/cmrbench-assets/masks`. Root-based selection constructs
-`mask_VISTA_<Ky>x<T>_acc<R>_<seed>.txt`; `seed` is a file-selection identifier,
-not a request to regenerate VISTA. An explicitly injected legacy generator is
-still available only to direct tooling that supplies no file or root; it is not
-a missing-file fallback for generic precomputed sampling.
+Start with the [external mask experiment](../examples/experiments/external_mask.yaml).
+After generating the toy data above, run:
 
-`force_acs` defaults to false. In that ordinary mode, optional `ncalib` is
-recorded but remains non-operative and the loaded VISTA mask is bitwise
-unchanged. With `force_acs: true`, an explicit positive integer `ncalib<=Ky`
-is required. CMRBench copies the base `[Ky,T]` mask and unions rows
-`start=(Ky-ncalib)//2` through `stop=start+ncalib` (exclusive) across every T.
-After transpose/broadcast this is a full-Kx centered Ky strip for every frame.
-No base VISTA sample is removed and the source text file is never modified.
+```bash
+python -m cmrbench.run_experiment --config examples/experiments/external_mask.yaml
+```
 
-Provenance records the resolution mode, resolved root/filename/path, Ky, T,
-native `[Ky,T]` and canonical `[S,T,Kx,Ky]` layouts, seed, forced-ACS bounds,
-base/final hashes and sampled counts, added count, and base/final actual
-acceleration. Requested R continues to select the base filename; public actual
-R is recomputed from the final physical mask. A missing exact file or wrong
-`[Ky,T]` shape is a hard failure; there is no nearest-R/geometry/seed choice,
-resize, approximation, resampling-to-preserve-R, or generated fallback. VISTA
-itself is not reimplemented.
+Its [example mask](../examples/samples/toy_mask_t_ky.npy) contains 24 frames
+and 64 phase-encoding positions. Replace `mask_path` and `layout` in a copy
+of the YAML to use your own file:
 
-Actual acceleration is recomputed from the final canonical mask. It remains
-independent of requested/filename R and need not be numerically equal to it.
+```yaml
+sampling:
+  mode: retrospective
+  method: external_mask
+  implementation: external
+  acceleration: 4
+  parameters:
+    mask_path: examples/samples/toy_mask_t_ky.npy
+    layout: "T,Ky"
+```
+
+Save a NumPy array with `np.save("my_mask.npy", mask)`. Use Boolean values or
+exact numeric zeros and ones, with at least one sampled point. A one keeps the
+measurement. Relative mask paths resolve from the command's working directory.
+The same file is used for every selected subject, so its declared axes must
+match each subject. For different files per subject, run separate configs.
+
+| Declared layout | How MRBench uses it |
+| --- | --- |
+| `S,T,Kx,Ky` (default) | Full mask, one value per k-space location and frame. |
+| `T,Ky` or `Ky,T` | Per-frame Ky lines shared across slices and Kx. |
+| `Kx,Ky` | One spatial mask shared across slices and frames. |
+| `T,Kx,Ky` | One spatial mask per frame, shared across slices. |
+
+External sampling preserves the supplied support exactly, including its ACS.
+Set `acceleration` to the intended nominal factor. The file determines what
+is sampled. The example retains 22 of 64 Ky lines per frame, so the measured
+acceleration is `64/22 ≈ 2.91` at nominal R4. In `results.csv`, check
+`requested_acceleration` and `actual_acceleration`. In
+`evaluation/evaluation_metadata.json`, `subjects[0].sampling.verified_binary_mask_sha256`
+identifies the expanded mask verified during evaluation.
+
+For a conditioned pretrained model, supply an accurate description of your
+pattern. SDUM needs a resolvable family or explicit conditioning. CardioMM
+also requires `source_identity` and `nominal_acceleration` in the mask's
+provenance (`sampling.parameters.parameters`). Set its calibration width to
+match your acquired center. See [model-specific rules](sampling_subsystem.md#physical-sampling-versus-model-conditioning).
+
+## Already undersampled measurements
+
+When your reader supplies the measured k-space **and** its acquisition mask,
+use just the following sampling section:
+
+```yaml
+sampling:
+  mode: acquired
+```
+
+MRBench passes both through to reconstruction and calculates the actual
+acceleration from the mask. The bundled cine, CMRxRecon2024 and fastMRI
+examples start from fully sampled data. A prospectively undersampled format
+needs a reader that returns its measurements and mask together. [Data setup](data.md#already-acquired-undersampled-data)
+
+## Precomputed VISTA masks
+
+Use `method: vista`, `implementation: precomputed`, a nominal integer
+acceleration and a seed. Specify `sampling.parameters.mask_path` for one
+comma-delimited `[Ky,T]` text file, or set `sampling.mask_root` to a directory
+containing `mask_VISTA_<Ky>x<T>_acc<R>_<seed>.txt`. The seed selects the file.
+To add a centered Ky calibration strip, explicitly set `force_acs: true` and
+`ncalib` under `sampling.parameters`. By default the stored support is preserved.
+[Generator details and attribution](sampling_subsystem.md#upstream-implementations)

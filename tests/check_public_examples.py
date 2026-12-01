@@ -1,6 +1,7 @@
 """Run the bundled examples against an installed, non-editable MRBench wheel."""
 
 import csv
+import hashlib
 import json
 import math
 from pathlib import Path
@@ -37,6 +38,31 @@ def check_run(work, config, script=None):
     return provenance["subjects"][0]
 
 
+def check_external_mask(work):
+    import numpy as np
+    from cmrbench.utils.fft import fft2c, ifft2c
+
+    subject = check_run(work, work / "examples/experiments/external_mask.yaml")
+    mask_path = work / "examples/samples/toy_mask_t_ky.npy"
+    compact = np.load(mask_path, allow_pickle=False)
+    assert compact.shape == (24, 64) and compact.dtype == np.bool_
+    assert np.all(compact.sum(axis=1) == 22)
+    expanded = np.broadcast_to(compact[None, :, None, :], (2, 24, 64, 64))
+    digest = hashlib.sha256(expanded.astype(np.uint8).tobytes()).hexdigest()
+    sampling = subject["sampling"]
+    assert sampling["verified_binary_mask_sha256"] == digest
+    assert sampling["sampling_parameters"]["mask_file_sha256"] == hashlib.sha256(mask_path.read_bytes()).hexdigest()
+    assert math.isclose(sampling["actual_acceleration"], 64 / 22)
+
+    data = work / "outputs/toy_data"
+    reference = np.load(data / "norm_img_ToyCine.txt.npy", allow_pickle=False)
+    maps = np.load(data / "cc_smap_4_ToyCine.txt.npy", allow_pickle=False)
+    masked = fft2c(reference * maps) * expanded[..., None]
+    expected = np.sum(ifft2c(masked) * maps.conj(), axis=-1)
+    saved = work / "outputs/external_mask/subjects/ToyCine_reconstruction.npy"
+    np.testing.assert_allclose(np.load(saved, allow_pickle=False), expected, rtol=1e-6, atol=1e-7)
+
+
 def main():
     assert not Path(cmrbench.__file__).resolve().is_relative_to(ROOT), "Install MRBench without -e"
     for model in ("ram", "sdum", "cardiomm"):
@@ -64,6 +90,7 @@ def main():
         )
         for name in ("acceleration_r8", "sampling_kt_uniform", "acs_low", "vista_no_acs"):
             check_run(work, work / f"examples/experiments/{name}.yaml")
+        check_external_mask(work)
         measurements = set()
         masks = set()
         for name in PERTURBATIONS:

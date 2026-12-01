@@ -54,6 +54,15 @@ def write_cine(root):
         )
 
 
+def write_toy_mask(root):
+    # Shift the outer lines by one Ky position per frame and retain eight ACS lines.
+    frames = np.arange(24)[:, None]
+    ky = np.arange(64)[None, :]
+    mask = (ky - frames) % 4 == 0
+    mask[:, 28:36] = True
+    np.save(root / "toy_mask_t_ky.npy", mask, allow_pickle=False)
+
+
 def write_hdf5(root):
     import h5py
     from cmrbench.utils.fft import fft2c
@@ -86,6 +95,7 @@ def main():
     parser.add_argument("--output", type=Path, default=Path("outputs/generated_samples"))
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
+    write_toy_mask(args.output)
     write_cine(args.output)
     write_hdf5(args.output)
 

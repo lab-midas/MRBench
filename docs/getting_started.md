@@ -3,14 +3,16 @@
 1. Install the package and run the [quick start](../README.md#quick-start)
    on the shipped cine sample.
 2. Choose a [reader and array format](data.md) for your data.
-3. Copy an [experiment YAML](models.md#reconstruction-examples), set the
-   runtime and model assets, and choose a new `output.root`.
+3. For pretrained reconstruction, [install the model](models.md#install-from-mrbench)
+   and source the activation file printed by setup. Copy its generated cine YAML
+   to use your own dataset and choose a new `output.root`.
 4. Use the [experiment guide](experiments.md) to vary one condition at a time.
 
-From the repository root:
+For example, after RAM setup, run the bundled cine from the repository root.
 
 ```bash
-python -m cmrbench.run_experiment --config examples/cine_ram.yaml
+source .mrbench/ram/activate.sh
+python -m cmrbench.run_experiment --config .mrbench/ram/cine.yaml
 ```
 
 Core launches reconstruction using the selected model interpreter and runs

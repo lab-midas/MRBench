@@ -33,19 +33,32 @@ bundled format-compatible CMRxRecon2024 SAX/LAX and fastMRI examples.
 
 ## Use a pretrained model
 
-| Model | Runnable configuration template | Runtime and assets |
-| --- | --- | --- |
-| RAM | [cine_ram.yaml](examples/cine_ram.yaml) | [RAM setup](docs/models.md#ram) |
-| SDUM | [cine_sdum.yaml](examples/cine_sdum.yaml) | [SDUM setup](docs/models.md#sdum) |
-| CardioMM | [cine_cardiomm.yaml](examples/cine_cardiomm.yaml) | [CardioMM setup](docs/models.md#cardiomm) |
+On Linux x86-64, run the following from the Core environment after extracting
+the quick-start sample. The installer prepares a pinned evaluation environment,
+a separate model environment, the official public assets and a local cine YAML.
 
-Set up the selected runtime, fill in the model asset paths and pass the
-experiment YAML to `python -m cmrbench.run_experiment --config`.
-Upstream models and weights are separate assets. CardioMM's author-provided
-checkpoint is confidential and requires a separately authorized local copy.
+```bash
+python -m pip install ".[setup]"
+python scripts/setup_models.py ram
+source .mrbench/ram/activate.sh
+python -m cmrbench.run_experiment --config .mrbench/ram/cine.yaml
+```
+
+| Model | Setup command | Local example |
+| --- | --- | --- |
+| RAM (DeepInv) | `python scripts/setup_models.py ram` | `.mrbench/ram/cine.yaml` |
+| SDUM Base | `python scripts/setup_models.py sdum` | `.mrbench/sdum-base/cine.yaml` |
+| CardioMM | `python scripts/setup_models.py cardiomm` | Public components only. Generating the local cine YAML requires separately authorized local reconstruction weights. |
+
+Source the activation file printed for the model you select. The examples request CUDA.
+SDUM also requires GPU BF16 support. See [model setup](docs/models.md#install-from-mrbench)
+for other model variants, CardioMM and CPU use with RAM. To reconstruct [your own
+data](docs/data.md), copy the generated cine YAML and edit its dataset and output sections.
 
 ## Experiments and evaluation
 
+To select a sampling implementation or use your own binary mask, see the
+[sampling guide and runnable examples](docs/sampling_protocol.md).
 The [experiment guide](docs/experiments.md) links to sample configurations
 for acceleration, sampling, ACS, noise, motion, scaling, magnitude-derived
 k-space and dataset shift. The [evaluation protocol](docs/evaluation_protocol.md)

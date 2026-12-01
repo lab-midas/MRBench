@@ -102,3 +102,6 @@ undersampled measurements and their acquisition mask, which preparation
 preserves. The prepared cine, CMRxRecon and fastMRI examples start from complete data. The fastMRI configuration uses the validation split. There is no universal raw
 scanner/DICOM loader in this release. Add a reader for your acquired format
 rather than discarding its mask or applying a second retrospective mask.
+
+For complete k-space and a separate binary NumPy mask, follow the
+[user-provided mask example](sampling_protocol.md#use-your-own-mask).

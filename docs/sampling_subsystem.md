@@ -16,11 +16,13 @@ mask once to complete canonical k-space `[S,T,Kx,Ky,C]`; every protocol returns
 CardioMM selectors require [external upstream sampling code](models.md#cardiomm-sampling).
 The registry and scientific settings are unchanged; no copied CardioMM algorithm is bundled.
 
+See the [sampling guide](sampling_protocol.md) for runnable examples and user-provided masks.
+
 ## Public selector contract
 
 | method | implementation | implementation rule | native construction | ACS |
 |---|---|---|---|---|
-| `uniform` | `canonical` by default; `sdum` or `cardiomm` only at the documented centering boundary | omit selector in the equivalence domain; explicitly select source for even Ky + odd `ncalib` | static `[Kx,Ky]`, repeated over T, then S | centered full-Kx Ky strip, configurable `ncalib` (default 20) |
+| `uniform` | `canonical` by default, or explicitly `sdum` or `cardiomm` | omit selector in the equivalence domain; explicitly select source for even Ky + odd `ncalib` | static `[Kx,Ky]`, repeated over T, then S | centered full-Kx Ky strip, configurable `ncalib` (default 20) |
 | `kt_uniform` | `sdum` or `cardiomm` | required | joint `[Ky,T]`, expanded over Kx, then S | centered full-Kx Ky strip |
 | `kt_gaussian` | `sdum` or `cardiomm` | required; explicit seed required | joint `[Ky,T]`, expanded over Kx, then S | centered full-Kx Ky strip |
 | `kt_radial` | `sdum` or `cardiomm` | required | rasterized `[Kx,Ky,T]`, then S | centered square |
@@ -33,7 +35,7 @@ The registry and scientific settings are unchanged; no copied CardioMM algorithm
 Missing implementation on legacy `kt_*` YAML temporarily resolves to `sdum`
 with `FutureWarning`. Checked-in configs are explicit. The effective `config.yaml`
 written for a run contains the resolved implementation. Unknown implementation
-values fail closed.
+values for built-in generators fail closed. For `external_mask`, an implementation label identifies the input source.
 
 The effective public inventory has nine methods and sixteen first-class paths:
 `uniform/{canonical,sdum,cardiomm}`, `kt_uniform/{sdum,cardiomm}`,

@@ -11,6 +11,7 @@ python examples/make_toy_data.py
 | --- | --- | --- |
 | Acceleration | [acceleration_r8.yaml](../examples/experiments/acceleration_r8.yaml) | `sampling.acceleration` |
 | Sampling pattern | [sampling_kt_uniform.yaml](../examples/experiments/sampling_kt_uniform.yaml) | `sampling.method` and `implementation` |
+| User-provided mask | [external_mask.yaml](../examples/experiments/external_mask.yaml) | Set the NumPy file and its axis order. See the [sampling guide](sampling_protocol.md#use-your-own-mask). |
 | ACS | [acs_low.yaml](../examples/experiments/acs_low.yaml), [vista_no_acs.yaml](../examples/experiments/vista_no_acs.yaml) | `sampling.parameters.ncalib` or native VISTA without forced ACS |
 | Noise | [noise.yaml](../examples/experiments/noise.yaml) | IID circular complex Gaussian noise on acquired entries. Configure target SNR in dB and a seed. Realized SNR is recorded. |
 | Cardiac mis-triggering | [mistriggering.yaml](../examples/experiments/mistriggering.yaml) | Replace selected acquired phase-encoding lines with lines from other cardiac phases. Configure the fraction, seed and ACS policy. |
