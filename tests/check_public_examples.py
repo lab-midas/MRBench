@@ -64,7 +64,8 @@ def check_external_mask(work):
 
 
 def main():
-    assert not Path(cmrbench.__file__).resolve().is_relative_to(ROOT), "Install MRBench without -e"
+    checkout_package = (ROOT / "cmrbench").resolve()
+    assert not Path(cmrbench.__file__).resolve().is_relative_to(checkout_package), "Install MRBench without -e"
     for model in ("ram", "sdum", "cardiomm"):
         assert ExperimentConfig.load(ROOT / f"examples/cine_{model}.yaml").model.name == model
 
