@@ -1,9 +1,11 @@
 # MRBench: Benchmarking Foundation Models for MRI Reconstruction
 
-MRBench evaluates MRI reconstruction foundation models across acquisition
-conditions, signal fidelities and imaging domains.
-[Interactive Dashboard](https://lab-midas.github.io/MRBench/) ·
-[Paper (arXiv:2611.37405)](https://arxiv.org/abs/2611.37405)
+> MRBench evaluates MRI reconstruction foundation models across acquisition
+conditions, signal fidelities, and imaging domains.
+
+💻 [Interactive Dashboard](https://lab-midas.github.io/MRBench/)
+
+📄 [Paper (arXiv:2611.37405)](https://arxiv.org/abs/2611.37405)
 
 ## Framework Overview
 
@@ -60,15 +62,17 @@ See the [third-party notices](THIRD_PARTY_NOTICES.md) for component terms.
 
 ## Citation
 
+If you use this code or find our work helpful, please cite:
+
 ```bibtex
 @misc{xu2026mrbench,
-  title        = {{MRBench}: Evaluating Robustness and Generalization of {MRI}
-                  Reconstruction Foundation Models in Cardiovascular {MR}},
-  author       = {Xu, Siying and Gatidis, Sergios and K{\"u}stner, Thomas},
-  year         = {2026},
-  eprint       = {2611.37405},
+  title         = {{MRBench}: Evaluating Robustness and Generalization of MRI Reconstruction Foundation Models in Cardiovascular MR},
+  author        = {Xu, Siying and Gatidis, Sergios and K{\"u}stner, Thomas},
+  year          = {2026},
+  eprint        = {2611.37405},
   archivePrefix = {arXiv},
-  primaryClass = {eess.IV},
-  url          = {https://arxiv.org/abs/2611.37405}
+  primaryClass  = {eess.IV},
+  doi           = {10.48550/arXiv.2611.37405},
+  url           = {https://arxiv.org/abs/2611.37405}
 }
 ```
