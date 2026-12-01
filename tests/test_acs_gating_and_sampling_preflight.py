@@ -226,13 +226,11 @@ class RasterizerAndPreflightTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "requires scipy"):
                 kt_radial_sampling(8, 8, 1, 2, 4.8, 137.5, True)
 
-        def missing_skimage(name, *args, **kwargs):
-            if name.startswith("skimage"):
-                raise ImportError("synthetic missing skimage")
-            return real_import(name, *args, **kwargs)
-
-        with mock.patch("builtins.__import__", side_effect=missing_skimage):
-            with self.assertRaisesRegex(RuntimeError, "requires scikit-image"):
+        with mock.patch(
+            "cmrbench.sampling.cardiomm.importlib.import_module",
+            side_effect=ImportError("synthetic missing upstream dependency"),
+        ):
+            with self.assertRaisesRegex(RuntimeError, "separately obtained upstream source"):
                 cardiomm_kt_radial_sampling(8, 8, 1, 2, 4.8, 137.5, True)
 
     def test_runtime_preflight_enumerates_actual_registry_and_never_loads_model(self) -> None:

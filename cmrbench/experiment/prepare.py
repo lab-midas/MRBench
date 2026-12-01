@@ -17,6 +17,7 @@ from cmrbench.data.sensitivity import (
     SensitivityMapConfig,
     prepare_sensitivity_maps,
 )
+from cmrbench.experiment.config import ExperimentConfig
 from cmrbench.models.input import ReconstructionInput
 from cmrbench.sampling.base import SamplingProtocol
 from cmrbench.sampling.result import (
@@ -26,6 +27,39 @@ from cmrbench.sampling.result import (
 )
 
 SamplingMode = Literal["retrospective", "acquired"]
+
+
+def prepare_experiment_input(
+    sample: CineMRISample,
+    config: ExperimentConfig,
+    protocol: SamplingProtocol | None,
+) -> ReconstructionInput:
+    """Realize the same acquisition for reconstruction and numerical evaluation."""
+    sampling = config.sampling
+    source = sample
+    if config.perturbation:
+        from cmrbench.experiment.perturbations import magnitude_sample, validate_perturbation
+
+        kind = validate_perturbation(config.perturbation)
+        if sampling.mode != "retrospective" or type(sampling.seed) is not int or sampling.seed < 0:
+            raise ValueError("perturbations require retrospective sampling and an explicit nonnegative sampling.seed")
+        if kind in {"mistriggering", "respiratory", "magnitude"} and config.dataset.name != "inhouse_cine":
+            raise ValueError(f"{kind} requires prepared cine input")
+        if kind == "magnitude":
+            source = magnitude_sample(sample)
+
+    prepared = prepare_reconstruction_input(
+        source, mode=sampling.mode, protocol=protocol,
+        acceleration=sampling.acceleration, seed=sampling.seed,
+    )
+    prepared = attach_dataset_sensitivity_maps(
+        prepared, config.dataset.parameters, configured_sampling=sampling
+    )
+    if config.perturbation:
+        from cmrbench.experiment.perturbations import perturb_measurement
+
+        prepared = perturb_measurement(prepared, sample, config.perturbation)
+    return prepared
 
 
 def prepare_reconstruction_input(

@@ -3,7 +3,8 @@ adapter_version: "0.3.0"
 
 parameters:
   source_root: /path/to/cmrbench-assets/external/CardioMM_MMCMR-427K
-  checkpoint: /path/to/cmrbench-assets/checkpoints/CardioMM/epochbest.ckpt
+  # Confidential author weights. Supply only your separately authorized local checkpoint.
+  checkpoint: /path/to/authorized/local/epochbest.ckpt
   clip_dir: /path/to/cmrbench-assets/external/CardioMM_MMCMR-427K/clip-vit-base-patch16
   device: cuda:0
   num_low_frequencies: 20

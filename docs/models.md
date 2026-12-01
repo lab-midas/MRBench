@@ -4,6 +4,32 @@ MRBench Core provides interfaces, orchestration and evaluation. It does not
 install pretrained networks or their dependency stacks. Use separate upstream
 runtimes and retain the existing backend/variant settings.
 
+## Reconstruction examples
+
+First extract the sample using the [quick start](../README.md#quick-start).
+Then choose a template, configure the interpreter described below and fill
+the relevant entries in `configs/models/`. `model.config` is relative to the
+experiment YAML. You can override a referenced model's settings using
+`model.parameters` in your own copy of the experiment YAML.
+
+| Experiment | Settings to configure before running |
+| --- | --- |
+| [RAM](../examples/cine_ram.yaml) | Uses DeepInv by default. Keep `checkpoint: null` for DeepInv. To use the official backend, select `ram.yaml` and set `ram_source_root`. RAM requires coil maps. |
+| [SDUM](../examples/cine_sdum.yaml) | Set `sdum_source_root`, the local `checkpoint`, and the matching upstream `config` JSON. Choose Base, Small or Large using the corresponding model YAML. The template uses cine, nominal R8, and a sampled center. |
+| [CardioMM](../examples/cine_cardiomm.yaml) | Set `source_root`, `clip_dir`, an authorized local `checkpoint`, and the acquisition fields in `metadata`. The template uses uniform sampling, nominal R8 and 20 center lines. Replace example acquisition values with your own. |
+
+For example, set the RAM DeepInv executable and then run the template:
+
+```bash
+export CMRBENCH_RAM_DEEPINV_PYTHON=/path/to/ram-env/bin/python
+python -m cmrbench.run_experiment --config examples/cine_ram.yaml
+```
+
+On PowerShell, set the variable with
+`$env:CMRBENCH_RAM_DEEPINV_PYTHON = 'C:/path/to/ram-env/Scripts/python.exe'`.
+The synthetic case verifies the data path. Pretrained inference depends on
+the upstream assets and runtime listed below.
+
 ## Runtime executables
 
 | Selection | Environment variable |
@@ -141,5 +167,5 @@ run. Document shifted sampling conditions explicitly. See the
 The frozen Dashboard cohort uses RAM DeepInv, SDUM Base and CardioMM.
 Other available variants are capabilities, not additional models in that table.
 Model-specific execution in a new environment remains to be validated.
-First-party licensing will be determined in November; preserve [existing notices](../THIRD_PARTY_NOTICES.md) and
+First-party licensing is pending. Preserve [existing notices](../THIRD_PARTY_NOTICES.md) and
 [VISTA restrictions](../cmrbench/vista/NOTICE.md).

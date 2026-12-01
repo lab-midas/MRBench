@@ -194,6 +194,10 @@ class GeneratedSamplingTests(unittest.TestCase):
                 self.assertAlmostEqual(float(binary.size / count), actual, places=12)
                 self.assertEqual(hashlib.sha256(binary.tobytes()).hexdigest(), digest)
 
+    @unittest.skipUnless(
+        importlib.util.find_spec("cardiomm_mask_generator"),
+        "external CardioMM sampling source is unavailable",
+    )
     def test_uniform_equivalence_domain_across_ncalib_r_and_geometries(self) -> None:
         records = []
         for nx, ny, nt in ((192, 156, 25), (31, 29, 7)):
@@ -250,6 +254,10 @@ class GeneratedSamplingTests(unittest.TestCase):
         self.assertEqual(len(records), 48)
         self.assertEqual(sum(record["array_equal"] for record in records), 44)
 
+    @unittest.skipUnless(
+        importlib.util.find_spec("cardiomm_mask_generator"),
+        "external CardioMM sampling source is unavailable",
+    )
     def test_uniform_canonical_and_explicit_boundary_implementations(self) -> None:
         canonical = CanonicalUniformSamplingProtocol(ncalib=16).generate(
             (2, 7, 31, 30, 3), acceleration=24, seed=9
@@ -308,6 +316,10 @@ class GeneratedSamplingTests(unittest.TestCase):
                 SHAPE, 4
             )
 
+    @unittest.skipUnless(
+        importlib.util.find_spec("cardiomm_mask_generator"),
+        "external CardioMM sampling source is unavailable",
+    )
     def test_cardiomm_fixed_geometry_hashes_match_pinned_port(self) -> None:
         cases = (
             (
@@ -329,6 +341,10 @@ class GeneratedSamplingTests(unittest.TestCase):
                 self.assertEqual(int(np.count_nonzero(binary)), count)
                 self.assertEqual(hashlib.sha256(binary.tobytes()).hexdigest(), digest)
 
+    @unittest.skipUnless(
+        importlib.util.find_spec("cardiomm_mask_generator"),
+        "external CardioMM sampling source is unavailable",
+    )
     def test_implementation_selector_and_provenance_distinguish_sources(self) -> None:
         for family in ("kt_uniform", "kt_gaussian"):
             with self.subTest(family=family):
@@ -354,6 +370,10 @@ class GeneratedSamplingTests(unittest.TestCase):
     @unittest.skipUnless(
         importlib.util.find_spec("scipy") and importlib.util.find_spec("skimage"),
         "both source rasterizer dependencies are required",
+    )
+    @unittest.skipUnless(
+        importlib.util.find_spec("cardiomm_mask_generator"),
+        "external CardioMM sampling source is unavailable",
     )
     def test_radial_implementations_preserve_distinct_provenance(self) -> None:
         shape = (2, 5, 32, 30, 1)

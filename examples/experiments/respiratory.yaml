@@ -1,0 +1,40 @@
+# Generate the lightweight cine once with python examples/make_toy_data.py.
+experiment:
+  name: respiratory
+  seed: 1
+dataset:
+  name: inhouse_cine
+  manifest: outputs/toy_data/manifest.csv
+  split: development
+  preprocess_root: outputs/toy_data
+  selection:
+    subject: ToyCine
+    slices: all
+  parameters:
+    sensitivity_map_coils: 4
+sampling:
+  mode: retrospective
+  method: uniform
+  implementation: canonical
+  acceleration: 4
+  seed: 1
+  parameters:
+    ncalib: 8
+model:
+  name: zero_filled
+output:
+  root: outputs/respiratory
+  save_reconstruction: true
+  save_metadata: true
+  save_qc: false
+evaluation:
+  enabled: true
+  qc:
+    enabled: false
+  gif:
+    enabled: false
+perturbation:
+  kind: respiratory
+  amplitude_px: 5
+  cycles: 4
+  preserve_acs: false

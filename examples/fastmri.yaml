@@ -1,0 +1,36 @@
+# Format-compatible analytic data. Install the fastmri extra for HDF5 and ESPIRiT.
+experiment:
+  name: fastmri
+  seed: 1
+dataset:
+  name: fastmri_multicoil
+  manifest: synthetic_fastmri.h5
+  split: validation
+  preprocess_root: examples/samples
+  domain: brain
+  selection:
+    slices: all
+  parameters:
+    scaling: none
+    sensitivity_maps:
+      source: espirit
+      implementation: sigpy
+      calibration: sampling_acs
+sampling:
+  mode: retrospective
+  method: uniform
+  implementation: canonical
+  acceleration: 4
+  seed: 1
+  parameters:
+    ncalib: 16
+model:
+  name: zero_filled
+output:
+  root: outputs/fastmri
+evaluation:
+  enabled: true
+  qc:
+    enabled: false
+  gif:
+    enabled: false

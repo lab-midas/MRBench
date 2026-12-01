@@ -1,6 +1,6 @@
 # Third-party notices
 
-The MRBench first-party license will be determined in November. No license is
+The MRBench first-party license is pending. No license is
 assigned here to upstream code, weights, dependencies or datasets.
 
 - **SDUM/NVIDIA sampling:** `cmrbench/sampling/nvidia.py` adapts

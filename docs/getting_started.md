@@ -1,99 +1,38 @@
-# Running a reconstruction
+# Getting started
 
-## Synthetic first run
+1. Install the package and run the [quick start](../README.md#quick-start)
+   on the shipped cine sample.
+2. Choose a [reader and array format](data.md) for your data.
+3. Copy an [experiment YAML](models.md#reconstruction-examples), set the
+   runtime and model assets, and choose a new `output.root`.
+4. Use the [experiment guide](experiments.md) to vary one condition at a time.
 
-Use the installation and synthetic commands in the [README](../README.md) from
-the repository root. The toy generator creates a moving complex ring and four
-sensitivity maps. Its zero-filled scores demonstrate the pipeline, not pretrained
-model performance.
-
-`outputs/toy_reconstruction/` contains `config.yaml`,
-`experiment_metadata.json`, `results.csv` and `subjects/` with reconstruction
-arrays and metadata. Evaluation adds `evaluation/metrics_v2.csv`,
-`metrics_v2.json`, `evaluation_metadata.json` and QC/animation assets.
-Evaluation still needs the configured source arrays to reload the reference.
-
-## Configure your data and model
-
-Use `examples/cine_ram.yaml` for prepared cine or
-`examples/fastmri_ram.yaml` for static multi-coil fastMRI. Replace their data
-placeholders and choose an existing model YAML through `model.config`:
-
-```yaml
-model:
-  config: ../configs/models/ram_deepinv.yaml
-```
-
-The model reference resolves relative to the experiment YAML. Data, asset and
-output paths resolve against the process working directory; run from the
-repository root. YAML loading does not interpolate environment variables; use
-explicit paths rather than relying on tilde expansion. Use platform paths,
-such as `'C:/data/cine/preprocess'` in Windows YAML.
-
-Change the model reference to an SDUM variant or CardioMM YAML only after
-configuring its assets and acquisition metadata in [model setup](models.md).
-Keep the physical sampler's `implementation` explicit.
-
-## Dispatch from MRBench Core
-
-Set the model and evaluation executable variables before launching Python.
-For example, for RAM DeepInv in a POSIX shell:
+From the repository root:
 
 ```bash
-export CMRBENCH_RAM_DEEPINV_PYTHON=/path/to/ram-runtime/bin/python
-export CMRBENCH_EVALUATION_PYTHON=/path/to/core-runtime/bin/python
 python -m cmrbench.run_experiment --config examples/cine_ram.yaml
 ```
 
-Or in PowerShell:
+Core launches reconstruction using the selected model interpreter and runs
+evaluation in the configured evaluation interpreter. Both must import this
+version of `cmrbench`. The zero-filled CPU example uses the launcher's
+Python. See [runtime setup](models.md#runtime-executables) for environment
+variables and separate upstream runtimes.
 
-```powershell
-$env:CMRBENCH_RAM_DEEPINV_PYTHON = 'C:/path/to/ram-runtime/Scripts/python.exe'
-$env:CMRBENCH_EVALUATION_PYTHON = 'C:/path/to/core-runtime/Scripts/python.exe'
-python -m cmrbench.run_experiment --config examples/cine_ram.yaml
-```
-
-The [runtime table](models.md#runtime-executables) lists all five variables.
-Their values are read when the runtime module is imported. An unset variable
-falls back to the launching Python executable; this succeeds only when that
-interpreter already has the selected model's dependencies and assets.
-Set the variables explicitly for separate environments.
-
-Each child must import the same MRBench checkout through its own installation
-or an absolute `PYTHONPATH` entry. No Conda activation or environment creation
-is performed. An optional YAML `model.environment` must exactly match the
-selected executable string; it is a consistency check, not a runtime override.
-Omitting it avoids duplicate path configuration.
-
-Reconstruction is followed by evaluation unless `evaluation.enabled: false`.
-The zero-filled toy uses the separate commands in the README; the orchestrator's
-runtime selector covers RAM, SDUM and CardioMM.
-
-## Run stages separately
-
-In the selected model interpreter:
+You can also run the two stages separately. Use the selected model Python
+for reconstruction and the Core Python for evaluation.
 
 ```bash
-/path/to/model-python -m cmrbench.reconstruct --config examples/cine_ram.yaml
+python -m cmrbench.reconstruct --config examples/prepared_cine.yaml
+python -m cmrbench.evaluate --reconstruction-dir outputs/prepared_cine
 ```
 
-In the core/evaluation interpreter:
+Each example saves `subjects/*_reconstruction.npy`, `results.csv` and an
+effective `config.yaml`. Evaluation reloads the configured data and writes
+NRMSE, PSNR and SSIM to `evaluation/metrics_v2.csv` and `metrics_v2.json`.
+The model-independent evaluator and its normalization are described in the
+[evaluation protocol](evaluation_protocol.md).
 
-```bash
-/path/to/core-python -m cmrbench.evaluate --reconstruction-dir outputs/cine_ram_example
-```
-
-`cmrbench.reconstruct` does not select or launch another interpreter. The
-experiment's `output.root` determines reconstruction storage in both workflows.
-
-## Failures and short inputs
-
-A missing interpreter fails orchestration preflight. A reconstruction failure
-stops evaluation; an evaluation failure preserves saved reconstructions.
-Inspect `experiment_run_metadata.json` for the failed stage and exception.
-A child that exits successfully with incomplete outputs also fails verification.
-
-Replace every `/path/to/...` placeholder before pretrained use. If sampling
-conditioning is rejected, check the physical mask, calibration and model labels.
-Default QC phases `[6,22]` are zero-based and require at least 23 phases;
-use `[0]` and disable cine GIFs for static data.
+If a run fails, check `experiment_run_metadata.json` in the output directory.
+It records the failing stage. Use a distinct output directory for each
+dataset, model and condition so that results do not overwrite each other.

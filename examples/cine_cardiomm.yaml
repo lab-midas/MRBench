@@ -1,0 +1,32 @@
+# Requires separately authorized local weights. Set source, checkpoint, CLIP and metadata in configs/models/cardiomm.yaml.
+experiment:
+  name: cine_cardiomm
+  seed: 1
+dataset:
+  name: inhouse_cine
+  manifest: outputs/demo_cine/manifest.csv
+  split: development
+  preprocess_root: outputs/demo_cine
+  selection:
+    subject: DemoCine
+    slices: all
+  parameters:
+    sensitivity_map_coils: 15
+sampling:
+  mode: retrospective
+  method: uniform
+  implementation: canonical
+  acceleration: 8
+  seed: 1
+  parameters:
+    ncalib: 20
+model:
+  config: ../configs/models/cardiomm.yaml
+output:
+  root: outputs/cine_cardiomm
+evaluation:
+  enabled: true
+  qc:
+    enabled: false
+  gif:
+    enabled: false

@@ -1,0 +1,36 @@
+# Format-compatible analytic data. Install the fastmri extra for HDF5 and ESPIRiT.
+experiment:
+  name: cmrxrecon2024_sax
+  seed: 1
+dataset:
+  name: cmrxrecon2024_cine_sax
+  manifest: TrainingSet/FullSample/DemoCine/cine_sax.mat
+  split: training
+  preprocess_root: examples/samples/cmrxrecon2024
+  domain: cardiac_cine
+  selection:
+    slices: all
+  parameters:
+    sensitivity_maps:
+      source: espirit
+      implementation: sigpy
+      calibration: sampling_acs
+      average_acs_over_time: true
+sampling:
+  mode: retrospective
+  method: uniform
+  implementation: canonical
+  acceleration: 4
+  seed: 1
+  parameters:
+    ncalib: 16
+model:
+  name: zero_filled
+output:
+  root: outputs/cmrxrecon2024_sax
+evaluation:
+  enabled: true
+  qc:
+    enabled: false
+  gif:
+    enabled: false

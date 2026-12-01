@@ -3,6 +3,7 @@ from __future__ import annotations
 import ast
 from pathlib import Path
 import sys
+import importlib.util
 import unittest
 from unittest import mock
 
@@ -511,6 +512,10 @@ class CardioMMAdapterTests(unittest.TestCase):
         self.assertEqual(result.reconstruction.shape, (2, 3, 4, 24))
         self.assertEqual(len(result.metadata["frame_inference"]), 6)
 
+    @unittest.skipUnless(
+        importlib.util.find_spec("cardiomm_mask_generator"),
+        "external CardioMM sampling source is unavailable",
+    )
     def test_canonical_uniform_and_native_cardiomm_generator_reach_adapter(self):
         value = make_input(method="uniform")
         canonical = CanonicalUniformSamplingProtocol().generate(

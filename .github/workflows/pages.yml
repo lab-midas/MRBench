@@ -2,6 +2,8 @@ name: Publish CMRBench dashboard
 on:
   push:
     branches: [main]
+    paths:
+      - 'website/**'
   workflow_dispatch:
 permissions:
   contents: read

@@ -39,9 +39,8 @@ from cmrbench.experiment.calibration import (
     resolve_input_calibration,
 )
 from cmrbench.experiment.prepare import (
-    attach_dataset_sensitivity_maps,
     attach_prepared_sensitivity_maps,
-    prepare_reconstruction_input,
+    prepare_experiment_input,
 )
 from cmrbench.models.input import ReconstructionInput
 from cmrbench.reconstruct import create_cmr_dataset, create_sampling_protocol
@@ -62,6 +61,10 @@ FASTMRI_EVALUATION_ESPIRIT = {
     "calibration_matrix_threshold": 0.02,
     "eigenvalue_crop_threshold": 0.95,
     "max_iterations": 100,
+}
+CMRXRECON2024_CINE_EVALUATION_ESPIRIT = {
+    **FASTMRI_EVALUATION_ESPIRIT,
+    "average_acs_over_time": True,
 }
 METRICS_COLUMNS = (
     "subject",
@@ -265,18 +268,12 @@ def evaluate_reconstruction(
                 else None
             )
 
-            prepared = prepare_reconstruction_input(
-                sample,
-                mode=config.sampling.mode,  # type: ignore[arg-type]
-                protocol=protocol,
-                acceleration=config.sampling.acceleration,
-                seed=config.sampling.seed,
-            )
-            prepared = attach_dataset_sensitivity_maps(
-                prepared,
-                config.dataset.parameters,
-                configured_sampling=config.sampling,
-            )
+            prepared = prepare_experiment_input(sample, config, protocol)
+            perturbation = prepared.metadata.get("cmrbench_perturbation")
+            if perturbation is not None:
+                recorded = subject_model_metadata.get("cmrbench_perturbation", {})
+                if not isinstance(recorded, dict) or perturbation["measurement_sha256"] != recorded.get("measurement_sha256"):
+                    raise ValueError(f"{subject} recreated perturbed measurement differs from reconstruction")
             sampling = prepared.sampling
             if sampling is None:
                 raise RuntimeError(f"{subject} recreated input has no sampling provenance")
@@ -475,6 +472,7 @@ def evaluate_reconstruction(
                     "fidelity": fidelity,
                     "gif": gif_metadata,
                     "zero_filled_sensitivity_maps": zero_filled_smaps,
+                    **({"perturbation": perturbation} if perturbation is not None else {}),
                     "calibration": calibration_record,
                 },
             )
@@ -489,6 +487,7 @@ def evaluate_reconstruction(
                     "model_conditioning": model_conditioning_provenance,
                     "zero_filled_sensitivity_maps": zero_filled_smaps,
                     "calibration": calibration_record,
+                    **({"perturbation": perturbation} if perturbation is not None else {}),
                     "sampling": {
                         "subject": subject,
                         **recorded_sampling,
@@ -630,7 +629,14 @@ def prepare_zero_filled_input(
         }
 
     shape = tuple(int(value) for value in input.kspace.shape)
-    if config.dataset.name != "fastmri_multicoil" or shape[1] != 1 or shape[-1] < 2:
+    if config.dataset.name == "fastmri_multicoil" and shape[1] == 1 and shape[-1] >= 2:
+        espirit_config = FASTMRI_EVALUATION_ESPIRIT
+    elif (
+        config.dataset.name in {"cmrxrecon2024_cine_sax", "cmrxrecon2024_cine_lax"}
+        and config.sampling.mode == "retrospective"
+    ):
+        espirit_config = CMRXRECON2024_CINE_EVALUATION_ESPIRIT
+    else:
         return input, None
     prewhitened = config.dataset.parameters.get("prewhitened")
     if prewhitened is not None and not isinstance(prewhitened, bool):
@@ -648,7 +654,7 @@ def prepare_zero_filled_input(
         configured_sampling=config.sampling,
     ) if acquired.sampling is not None else None
     maps_config = resolve_espirit_calibration_config(
-        FASTMRI_EVALUATION_ESPIRIT, calibration
+        espirit_config, calibration
     )
     prepared = attach_prepared_sensitivity_maps(
         acquired,

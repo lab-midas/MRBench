@@ -20,12 +20,14 @@ class SensitivityMapConfig:
     calibration_matrix_threshold: float = 0.02
     eigenvalue_crop_threshold: float = 0.95
     max_iterations: int = 100
+    average_acs_over_time: bool = False
 
     @classmethod
     def from_mapping(
         cls, value: "SensitivityMapConfig | Mapping[str, Any] | str"
     ) -> "SensitivityMapConfig":
         if isinstance(value, cls):
+            value.validate()
             return value
         if isinstance(value, str):
             config = cls(strategy=value)
@@ -47,6 +49,7 @@ class SensitivityMapConfig:
                 "calibration_matrix_threshold",
                 "eigenvalue_crop_threshold",
                 "max_iterations",
+                "average_acs_over_time",
             }
             unexpected = set(parameters).difference(allowed)
             if unexpected:
@@ -67,6 +70,10 @@ class SensitivityMapConfig:
             raise ValueError("sensitivity-map strategy must be 'provided' or 'espirit'")
         if self.strategy == "espirit" and self.backend != "sigpy":
             raise ValueError("the ESPIRiT strategy currently supports backend='sigpy'")
+        if not isinstance(self.average_acs_over_time, bool):
+            raise ValueError("average_acs_over_time must be Boolean")
+        if self.average_acs_over_time and self.strategy != "espirit":
+            raise ValueError("average_acs_over_time requires strategy='espirit'")
         if self.calib_width is not None and (
             isinstance(self.calib_width, bool)
             or int(self.calib_width) != self.calib_width
@@ -221,20 +228,25 @@ def prepare_sensitivity_maps(
             "sensitivity-map strategy='espirit' estimates maps and refuses "
             "simultaneously provided maps"
         )
-    if measurement.shape[1] != 1:
+    slices, frames, kx, ky, coils = measurement.shape
+    if frames != 1 and not resolved.average_acs_over_time:
         raise ValueError(
-            "ESPIRiT input preparation currently requires static T=1 data; "
-            f"received T={measurement.shape[1]}"
+            f"ESPIRiT input preparation requires static T=1 or average_acs_over_time=True; received T={frames}"
         )
     acs = detect_realized_centered_acs(binary_mask)
-    calibration_width = acs.extent if resolved.calib_width is None else int(resolved.calib_width)
+    if resolved.calib_width is None:
+        # Use the largest SigPy-centered window contained in the realized strip.
+        center = ky // 2
+        calibration_width = min(2 * (center - acs.ky_start) + 1, 2 * (acs.ky_stop - center))
+    else:
+        calibration_width = int(resolved.calib_width)
     if calibration_width > acs.extent:
         raise ValueError(
             f"requested calib_width={calibration_width} exceeds realized "
             f"central ACS extent={acs.extent}"
         )
     calibration_start, calibration_stop = _centered_bounds(
-        binary_mask.shape[-1], calibration_width
+        ky, calibration_width
     )
     if calibration_start < acs.ky_start or calibration_stop > acs.ky_stop:
         raise ValueError(
@@ -242,19 +254,15 @@ def prepare_sensitivity_maps(
             "in the realized acquisition ACS"
         )
 
-    # Deliberately reconstruct support from the realized mask.  Even if a caller
-    # accidentally supplies the original full k-space, samples outside the
-    # acquired support and outside the selected ACS cannot reach the estimator.
-    acquired = measurement * binary_mask[..., None]
-    calibration = np.zeros_like(acquired)
-    calibration[:, :, :, calibration_start:calibration_stop, :] = acquired[
-        :, :, :, calibration_start:calibration_stop, :
-    ]
-
     estimator_fn = estimator or _sigpy_espirit
     maps_per_slice: list[np.ndarray] = []
-    for slice_index in range(measurement.shape[0]):
-        coil_first = np.transpose(calibration[slice_index, 0], (2, 0, 1))
+    for slice_index in range(slices):
+        # Mask validation guarantees that this window was acquired at every
+        # Kx and frame. Only these samples enter the mean or the estimator.
+        acquired_acs = measurement[slice_index, :, :, calibration_start:calibration_stop, :]
+        slice_acs = np.mean(acquired_acs, axis=0) if frames > 1 else acquired_acs[0]
+        coil_first = np.zeros((coils, kx, ky), dtype=measurement.dtype)
+        coil_first[..., calibration_start:calibration_stop] = np.moveaxis(slice_acs, -1, 0)
         estimated = np.asarray(
             estimator_fn(
                 coil_first,
@@ -309,6 +317,7 @@ def prepare_sensitivity_maps(
                     resolved.eigenvalue_crop_threshold
                 ),
                 "max_iterations": int(resolved.max_iterations),
+                "average_acs_over_time": resolved.average_acs_over_time,
             },
             "calibration": {
                 "source": "realized mask and masked/acquired k-space only",
@@ -316,8 +325,11 @@ def prepare_sensitivity_maps(
                 "ky_start": calibration_start,
                 "ky_stop": calibration_stop,
                 "width": calibration_width,
-                "size": [int(measurement.shape[2]), calibration_width],
+                "size": [int(kx), calibration_width],
+                "sigpy_calibration_size": [calibration_width, calibration_width],
                 "outside_selected_acs_zeroed": True,
+                "temporal_aggregation": "complex_mean" if frames > 1 else "none",
+                "frames_averaged": int(frames),
             },
             "kernel_width": int(resolved.kernel_width),
             "calibration_matrix_threshold": float(
@@ -375,8 +387,8 @@ def _validate_measurement(
 ) -> tuple[np.ndarray, np.ndarray]:
     measurement = np.asarray(kspace)
     binary_mask = np.asarray(mask)
-    if measurement.ndim != 5:
-        raise ValueError("kspace must have canonical [S,T,Kx,Ky,C] shape")
+    if measurement.ndim != 5 or min(measurement.shape) < 1:
+        raise ValueError("kspace must have nonempty canonical [S,T,Kx,Ky,C] shape")
     if binary_mask.ndim != 4 or binary_mask.shape != measurement.shape[:4]:
         raise ValueError("mask must have canonical [S,T,Kx,Ky] shape matching k-space")
     if not np.iscomplexobj(measurement):
@@ -394,7 +406,8 @@ def _validate_measurement(
 
 
 def _centered_bounds(length: int, width: int) -> tuple[int, int]:
-    start = (int(length) - int(width)) // 2
+    # Match SigPy's resize crop, including even grids with odd window widths.
+    start = int(length) // 2 - int(width) // 2
     return start, start + int(width)
 
 

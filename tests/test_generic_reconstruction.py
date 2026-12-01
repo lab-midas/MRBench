@@ -627,6 +627,10 @@ class GenericReconstructionTests(unittest.TestCase):
         self.assertIsInstance(protocol, FakeSampling)
         self.assertEqual(calls, [{}])
 
+    @unittest.skipUnless(
+        importlib.util.find_spec("cardiomm_mask_generator"),
+        "external CardioMM sampling source is unavailable",
+    )
     def test_sampling_family_and_implementation_are_independent(self) -> None:
         raw = make_config().as_dict()
         raw["sampling"].update(

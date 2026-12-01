@@ -37,6 +37,8 @@ def reconstruction_runtime(config: ExperimentConfig) -> str:
         expected = SDUM_PYTHON
     elif model == "cardiomm":
         expected = CARDIOMM_PYTHON
+    elif model == "zero_filled":
+        expected = sys.executable
     else:
         raise ValueError(f"no validated reconstruction runtime for model {model!r}")
 

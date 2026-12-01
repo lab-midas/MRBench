@@ -1,22 +1,21 @@
-# Template: replace paths and subject with your own prepared data.
-# Invoke cmrbench.reconstruct from a RAM/DeepInv 0.3.5 environment.
+# Configure RAM DeepInv in docs/models.md and extract the prepared cine sample.
 experiment:
-  name: cine_ram_example
+  name: cine_ram
   seed: 1
 dataset:
   name: inhouse_cine
-  manifest: /path/to/manifest.csv
-  split: evaluation
-  preprocess_root: /path/to/cine/preprocess
+  manifest: outputs/demo_cine/manifest.csv
+  split: development
+  preprocess_root: outputs/demo_cine
   selection:
-    subject: ExampleCase
+    subject: DemoCine
     slices: all
   parameters:
     sensitivity_map_coils: 15
 sampling:
   mode: retrospective
-  method: kt_uniform
-  implementation: cardiomm
+  method: uniform
+  implementation: canonical
   acceleration: 8
   seed: 1
   parameters:
@@ -24,14 +23,10 @@ sampling:
 model:
   config: ../configs/models/ram_deepinv.yaml
 output:
-  root: outputs/cine_ram_example
-  save_reconstruction: true
-  save_metadata: true
-  save_qc: false
+  root: outputs/cine_ram
 evaluation:
   enabled: true
-  metric_protocol: cmrbench_recon_metrics_v2_subject_p995
   qc:
-    enabled: true
-    policy: mid_slice_fixed_phases_v1
-    phase_indices: [6, 22]
+    enabled: false
+  gif:
+    enabled: false

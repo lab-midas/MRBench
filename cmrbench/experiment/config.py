@@ -87,6 +87,7 @@ class ExperimentConfig:
     output: OutputSection
     evaluation: EvaluationSection = field(default_factory=EvaluationSection)
     source_path: Path | None = field(default=None, compare=False)
+    perturbation: dict[str, Any] = field(default_factory=dict)
 
     @classmethod
     def load(cls, path: str | Path) -> "ExperimentConfig":
@@ -161,6 +162,7 @@ class ExperimentConfig:
                 save_metadata=bool(output_raw.get("save_metadata", True)),
                 save_qc=bool(output_raw.get("save_qc", False)),
             ),
+            perturbation=dict(_optional_section(raw, "perturbation")),
             evaluation=EvaluationSection(
                 enabled=_boolean(evaluation_raw, "enabled", True, "evaluation"),
                 metric_protocol=str(
@@ -243,6 +245,8 @@ class ExperimentConfig:
     def as_dict(self) -> dict[str, Any]:
         result = asdict(self)
         result.pop("source_path", None)
+        if not self.perturbation:
+            result.pop("perturbation", None)
         return _lists_for_tuples(result)
 
 

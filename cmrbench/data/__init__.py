@@ -1,6 +1,12 @@
 """Dataset-neutral canonical data structures and dataset interfaces."""
 
 from cmrbench.data.base import CineMRIDataset
+from cmrbench.data.cmrxrecon2024 import (
+    CMRxRecon2024CineLAXCohort,
+    CMRxRecon2024CineLAXDataset,
+    CMRxRecon2024CineSAXCohort,
+    CMRxRecon2024CineSAXDataset,
+)
 from cmrbench.data.fastmri import (
     FastMRIMulticoilDataset,
     build_fastmri_multicoil_slice,
@@ -28,6 +34,10 @@ from cmrbench.data.sensitivity import (
 )
 
 __all__ = [
+    "CMRxRecon2024CineLAXCohort",
+    "CMRxRecon2024CineLAXDataset",
+    "CMRxRecon2024CineSAXCohort",
+    "CMRxRecon2024CineSAXDataset",
     "CineMRIDataset",
     "CineMRISample",
     "CohortManifest",

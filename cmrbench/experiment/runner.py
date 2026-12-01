@@ -14,10 +14,7 @@ import numpy as np
 
 from cmrbench.data.base import CineMRIDataset
 from cmrbench.experiment.config import ExperimentConfig
-from cmrbench.experiment.prepare import (
-    attach_dataset_sensitivity_maps,
-    prepare_reconstruction_input,
-)
+from cmrbench.experiment.prepare import prepare_experiment_input
 from cmrbench.models.base import ReconstructionModel
 from cmrbench.models.errors import UpstreamModelInferenceError
 from cmrbench.models.result import ReconstructionResult
@@ -65,18 +62,7 @@ class ExperimentRunner:
 
         for sample in dataset:
             try:
-                reconstruction_input = prepare_reconstruction_input(
-                    sample,
-                    mode=self.config.sampling.mode,  # type: ignore[arg-type]
-                    protocol=self.sampling_protocol,
-                    acceleration=self.config.sampling.acceleration,
-                    seed=self.config.sampling.seed,
-                )
-                reconstruction_input = attach_dataset_sensitivity_maps(
-                    reconstruction_input,
-                    self.config.dataset.parameters,
-                    configured_sampling=self.config.sampling,
-                )
+                reconstruction_input = prepare_experiment_input(sample, self.config, self.sampling_protocol)
             except Exception as exc:
                 _write_reconstruction_failure(
                     failure_path,
@@ -117,6 +103,8 @@ class ExperimentRunner:
                 else {}
             )
             result.metadata["cmrbench_sampling"] = dict(sampling_metadata)
+            if "cmrbench_perturbation" in reconstruction_input.metadata:
+                result.metadata["cmrbench_perturbation"] = reconstruction_input.metadata["cmrbench_perturbation"]
             if "cmrbench_sensitivity_maps" in reconstruction_input.metadata:
                 result.metadata["cmrbench_sensitivity_maps"] = dict(
                     reconstruction_input.metadata["cmrbench_sensitivity_maps"]

@@ -10,6 +10,12 @@ from typing import Any, Callable
 import warnings
 
 from cmrbench.data.base import CineMRIDataset
+from cmrbench.data.cmrxrecon2024 import (
+    CMRxRecon2024CineLAXCohort,
+    CMRxRecon2024CineLAXDataset,
+    CMRxRecon2024CineSAXCohort,
+    CMRxRecon2024CineSAXDataset,
+)
 from cmrbench.data.fastmri import FastMRIMulticoilDataset
 from cmrbench.data.inhouse_cine import InHouseCineDataset
 from cmrbench.data.manifest import CohortManifest
@@ -183,9 +189,59 @@ def _create_fastmri_multicoil_dataset(
     )
 
 
+def _create_cmrxrecon2024_cine_dataset(
+    config: ExperimentConfig,
+) -> CineMRIDataset:
+    section = config.dataset
+    is_lax = section.name == "cmrxrecon2024_cine_lax"
+    series = "LAX" if is_lax else "SAX"
+    unknown = section.parameters.keys() - {"sensitivity_maps"}
+    if unknown:
+        raise ValueError(
+            f"unsupported {section.name} dataset parameters: " + ", ".join(sorted(unknown))
+        )
+    if section.domain not in {None, "cardiac_cine"}:
+        raise ValueError(f"{section.name} domain must be cardiac_cine")
+    selectors = {"subject", "slices", "view_index"} if is_lax else {"subject", "slices"}
+    if (
+        section.selection.keys() - selectors
+        or section.selection.get("slices", "all") != "all"
+    ):
+        message = (
+            "requires subject/view_index selection and slices=all"
+            if is_lax else "requires whole-subject selection"
+        )
+        raise ValueError(f"{section.name} {message}")
+
+    root = Path(section.preprocess_root or ".").expanduser()
+    manifest_path = Path(section.manifest).expanduser()
+    subject = _optional_string(section.selection.get("subject"), "dataset.selection.subject")
+    view_selection = {"view_index": section.selection.get("view_index")} if is_lax else {}
+    if manifest_path.suffix.lower() == ".csv":
+        cohort_type = CMRxRecon2024CineLAXCohort if is_lax else CMRxRecon2024CineSAXCohort
+        return cohort_type(
+            CohortManifest.load(manifest_path), root, split=section.split, subject=subject,
+            **view_selection,
+        )
+
+    dataset_type = CMRxRecon2024CineLAXDataset if is_lax else CMRxRecon2024CineSAXDataset
+    dataset = dataset_type(root / manifest_path, **view_selection)
+    if subject is not None and subject != dataset.patient_id:
+        raise ValueError(f"dataset.selection.subject must match the Cine {series} source directory")
+    source_split = dataset.split.casefold()
+    short_split = source_split[:-3] if source_split.endswith("set") else source_split
+    if section.split.casefold() not in {source_split, short_split}:
+        raise ValueError(f"dataset.split must match the Cine {series} source split {dataset.split!r}")
+    return dataset
+
+
 default_dataset_registry = DatasetRegistry()
 default_dataset_registry.register("inhouse_cine", _create_inhouse_cine_dataset)
 default_dataset_registry.register("fastmri_multicoil", _create_fastmri_multicoil_dataset)
+
+
+default_dataset_registry.register("cmrxrecon2024_cine_sax", _create_cmrxrecon2024_cine_dataset)
+default_dataset_registry.register("cmrxrecon2024_cine_lax", _create_cmrxrecon2024_cine_dataset)
 
 
 def create_cmr_dataset(
