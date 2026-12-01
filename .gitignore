@@ -10,7 +10,7 @@ _qa/
 venv/
 .env.*
 !.env.example
-data/
+/data/
 checkpoints/
 external/
 *.pt
